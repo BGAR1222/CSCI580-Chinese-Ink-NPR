@@ -75,13 +75,13 @@ vec3 compositePaperInk(float inputDensity, vec2 paperUV, vec2 pixelPosition)
 
 // for freehand contour
 const float depthScale = 0.05;
-const float lineWidth = 1.0;
 const float contourMin = 0.02;
 const float contourMax = 0.10;
 const float contourNoiseScale = 1.0;
 const float frequency = 45.0;
 const float phase = 0.0;
 const float omissionThreshold = 0.5;
+uniform float lineWidth;
 
 // Li's method for stratify the color of ink black & white (equation 6).
 float DiffuseLightLaddering(float dif)

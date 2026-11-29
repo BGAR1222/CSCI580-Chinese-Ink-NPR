@@ -11,6 +11,7 @@ uniform float depthThreshold;
 uniform float normalThreshold;
 uniform float depthDisplayScale;
 uniform float paperStrength;
+uniform int edgeThickness;
 
 out vec4 fragColor;
 
@@ -42,23 +43,64 @@ void main(){
     float depthEdge = 0.0;
     float normalEdge = 0.0;
 
-    for(int i  = 0; i < 4; i++){
-        vec4 neighbor = texture(gBufferTexture, screenUV + offsets[i] * texelSize);
-        float neighborDepth = neighbor.a;
-        float neighborMask = step(0.0001, neighborDepth);
+    for (int radius = 1; radius <= 4; radius++)
+    {
+        if (radius > edgeThickness)
+            break;
 
-        maskEdge = max(maskEdge, abs(centerMask - neighborMask));
+        for (int i = 0; i < 4; i++)
+        {
+            vec4 neighbor = texture(
+                gBufferTexture,
+                screenUV + offsets[i] * texelSize * float(radius)
+            );
 
-        // Detect depth discontinuities
-        if(centerMask > 0.5 && neighborMask > 0.5){
-            float depthDifference = abs(centerDepth - neighborDepth) / max(min(centerDepth,neighborDepth), 0.001);
+            // Get the neighbor's depth and object mask
+            float neighborDepth = neighbor.a;
+            float neighborMask = step(0.0001, neighborDepth);
 
-            depthEdge = max(depthEdge, smoothstep(depthThreshold, depthThreshold * 2.0, depthDifference));
-            
-            vec3 neighborNormal = normalize(neighbor.rgb * 2.0 - 1.0);
+            // 1. Detect silhouette edges
+            maskEdge = max(
+                maskEdge,
+                abs(centerMask - neighborMask)
+            );
 
-            float normalDifference = 1.0 - clamp(dot(centerNormal, neighborNormal), -1.0, 1.0);
-            normalEdge = max(normalEdge, smoothstep(normalThreshold, normalThreshold * 2.0, normalDifference));
+            // Only compare depth and normals within the object
+            if (centerMask > 0.5 && neighborMask > 0.5)
+            {
+                // 2. Detect depth discontinuities
+                float depthDifference =
+                    abs(centerDepth - neighborDepth) /
+                    max(min(centerDepth, neighborDepth), 0.001);
+
+                depthEdge = max(
+                    depthEdge,
+                    smoothstep(
+                        depthThreshold,
+                        depthThreshold * 2.0,
+                        depthDifference
+                    )
+                );
+
+                // 3. Detect normal discontinuities
+                vec3 neighborNormal =
+                    normalize(neighbor.rgb * 2.0 - 1.0);
+
+                float normalDifference =
+                    1.0 - clamp(
+                        dot(centerNormal, neighborNormal),
+                        -1.0, 1.0
+                    );
+
+                normalEdge = max(
+                    normalEdge,
+                    smoothstep(
+                        normalThreshold,
+                        normalThreshold * 2.0,
+                        normalDifference
+                    )
+                );
+            }
         }
     }
 
