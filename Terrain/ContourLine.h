@@ -1,0 +1,37 @@
+#ifndef ContourLine_H
+#define ContourLine_H
+
+#include <cstddef>
+#include <vector>
+#include <glm/glm.hpp>
+
+struct ContourLineEdge
+{
+    // Endpoint indices in the expanded position array.
+    std::size_t a;
+    std::size_t b;
+
+    // Triangles sharing this edge.
+    std::vector<std::size_t> faces;
+};
+
+struct ContourLineMesh
+{
+    // Centered/scaled positions matching the model VBO.
+    std::vector<glm::vec3> positions;
+
+    // Adjacency based on original OBJ position indices.
+    std::vector<ContourLineEdge> edges;
+};
+
+ContourLineMesh buildContourLineMesh(
+    const std::vector<float>& positions,
+    const std::vector<std::size_t>& positionIndices
+);
+
+std::vector<glm::vec3> extractContourLineLines(
+    const ContourLineMesh& mesh,
+    const glm::mat4& modelView
+);
+
+#endif
