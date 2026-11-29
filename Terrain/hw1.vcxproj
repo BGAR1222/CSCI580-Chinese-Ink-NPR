@@ -21,6 +21,7 @@
     <ClCompile Include="ObjLoader.cpp" />
     <ClCompile Include="mainTerrain.cpp" />
     <ClCompile Include="RenderTarget.cpp" />
+    <ClCompile Include="ContourLine.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\external\imageIO\imageFormats.h" />
@@ -33,6 +34,7 @@
     <ClInclude Include="PaperTexture.h" />
     <ClInclude Include="ObjLoader.h" />
     <ClInclude Include="RenderTarget.h" />
+    <ClInclude Include="ContourLine.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\openGLHelper\fragmentShader.glsl" />
@@ -41,6 +43,8 @@
     <None Include="..\openGLHelper\gbufferFragment.glsl" />
     <None Include="..\openGLHelper\fullScreenVertex.glsl" />
     <None Include="..\openGLHelper\screenEdgeFragment.glsl" />
+    <None Include="..\openGLHelper\contourLineVertex.glsl" />
+    <None Include="..\openGLHelper\contourLineFragment.glsl" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{15913627-D497-4AA0-BD7E-734F0D40F7C9}</ProjectGuid>

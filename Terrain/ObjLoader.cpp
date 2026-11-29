@@ -313,6 +313,7 @@ ObjMesh loadObj(const std::string& path, bool smoothByDefault)
         vertexCount += 3 * face.triangles.size();
     ObjMesh mesh;
     mesh.vertices.reserve(vertexCount);
+    mesh.positionIndices.reserve(vertexCount);
     for (const Face& face : faces)
     {
         const glm::vec3 faceNormal(glm::normalize(face.areaNormal));
@@ -331,6 +332,7 @@ ObjMesh loadObj(const std::string& path, bool smoothByDefault)
                         normal = glm::vec3(glm::normalize(sum));
                 }
                 const bool hasUV = corner.uv != missing;
+                mesh.positionIndices.push_back(corner.position);
                 mesh.vertices.push_back({positions[corner.position], normal,
                                          hasUV ? uvs[corner.uv] : glm::vec2(0.0f), hasUV});
             }
