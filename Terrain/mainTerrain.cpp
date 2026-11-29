@@ -38,6 +38,9 @@
 #include <stdexcept>
 #include <glm/glm.hpp>
 #include <memory>
+#include <sstream>
+#include <iomanip>
+#include <string>
 
 #if defined(WIN32) || defined(_WIN32)
   #ifdef _DEBUG
@@ -119,6 +122,8 @@ int methodBDebugView = 0;
 float methodBDepthThreshold = 0.02f;
 float methodBNormalThreshold = 0.15f;
 float methodBDepthDisplayScale = 20.0f;
+
+bool showParameterHUD = true;
 
 //feel free to mess with the gradient grid size
 const int gradientGridSize = 50;
@@ -563,6 +568,65 @@ void keyboardFunc(unsigned char key, int x, int y)
       showGBufferDebug = false;
       cout << "Method B: Depth Buffer" << endl;
     break;
+
+    // GUI
+    //Depth Threshold
+    case 'q':
+    case 'Q':
+        methodBDepthThreshold = std::max(
+            0.001f,
+            methodBDepthThreshold - 0.005f
+        );
+        cout << "Depth Threshold: "
+             << methodBDepthThreshold << endl;
+        break;
+
+    case 'w':
+    case 'W':
+        methodBDepthThreshold = std::min(
+            0.1f,
+            methodBDepthThreshold + 0.005f
+        );
+        cout << "Depth Threshold: "
+             << methodBDepthThreshold << endl;
+        break;
+    
+    //Normal threshold
+    case 'e':
+    case 'E':
+        methodBNormalThreshold = std::max(
+            0.01f,
+            methodBNormalThreshold - 0.01f
+        );
+        cout << "Normal Threshold: "
+             << methodBNormalThreshold << endl;
+        break;
+
+    // Increase Normal Threshold
+    case 'r':
+    case 'R':
+        methodBNormalThreshold = std::min(
+            0.5f,
+            methodBNormalThreshold + 0.01f
+        );
+        cout << "Normal Threshold: "
+             << methodBNormalThreshold << endl;
+        break;
+
+    //HUD
+    case 'h':
+    case 'H':
+        showParameterHUD = !showParameterHUD;
+        break;
+
+    // Reset parameters
+    case 'z':
+    case 'Z':
+        methodBDepthThreshold = 0.02f;
+        methodBNormalThreshold = 0.15f;
+        cout << "Parameters reset." << endl;
+        break;
+
   }
 }
 
@@ -707,6 +771,79 @@ void renderMethodBScreenPass()
   glBindTexture(GL_TEXTURE_2D, 0);
   glActiveTexture(GL_TEXTURE0);
   glEnable(GL_DEPTH_TEST);
+}
+
+
+// Draw a line of text using GLUT bitmap fonts.
+void drawHUDText(float x, float y, const std::string& text)
+{
+    glRasterPos2f(x, y);
+
+    for (char c : text)
+    {
+        glutBitmapCharacter(
+            GLUT_BITMAP_8_BY_13,
+            static_cast<int>(static_cast<unsigned char>(c))
+        );
+    }
+}
+
+void renderParameterHUD()
+{
+    if (!showParameterHUD)
+        return;
+
+    glUseProgram(0);
+    glDisable(GL_DEPTH_TEST);
+
+    // Set up coordinates.
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(0, windowWidth, windowHeight, 0, -1, 1);
+
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+
+    glColor3f(0.05f, 0.05f, 0.05f);
+
+    std::ostringstream depthText;
+    depthText << std::fixed << std::setprecision(3)
+              << methodBDepthThreshold;
+
+    std::ostringstream normalText;
+    normalText << std::fixed << std::setprecision(3)
+               << methodBNormalThreshold;
+
+    drawHUDText(20, 25, "Chinese Ink NPR Parameters");
+
+    drawHUDText(
+        20, 50,
+        activeRenderMethod == 0 ? "Method A" : "Method B"
+    );
+
+    drawHUDText(
+        20, 75,
+        "Depth Threshold: " + depthText.str() + " [Q/W]"
+    );
+
+    drawHUDText(
+        20, 95,
+        "Normal Threshold: " + normalText.str() + " [E/R]"
+    );
+
+    drawHUDText(20, 120, "[Z] Reset Parameters");
+    drawHUDText(20, 140, "[H] Hide HUD");
+
+    // Restore matrices.
+    glPopMatrix();
+
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+
+    glMatrixMode(GL_MODELVIEW);
+    glEnable(GL_DEPTH_TEST);
 }
 
 // This is the main display function. It is called automatically by GLUT
@@ -874,6 +1011,7 @@ void displayFunc()
         );
 
         renderMethodBScreenPass();
+        renderParameterHUD();
 
         glutSwapBuffers();
         return;
@@ -966,6 +1104,8 @@ void displayFunc()
         0,
         numVertices
     );
+
+    renderParameterHUD();
 
     glutSwapBuffers();
 }
