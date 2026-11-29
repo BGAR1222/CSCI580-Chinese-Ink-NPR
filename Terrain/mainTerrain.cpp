@@ -465,6 +465,7 @@ void keyboardFunc(unsigned char key, int x, int y)
       saveScreenshot("screenshot.jpg");
     break;
 
+    case 'P':
     case 'p':
       paperEffects = !paperEffects;
       cout << "Paper effects: " << (paperEffects ? "on" : "off") << endl;
