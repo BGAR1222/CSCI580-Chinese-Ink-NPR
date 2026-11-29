@@ -127,6 +127,9 @@ float methodBDepthThreshold = 0.02f;
 float methodBNormalThreshold = 0.15f;
 float methodBDepthDisplayScale = 20.0f;
 
+float methodALineWidth = 1.0f;
+int methodBEdgeThickness = 1;
+
 bool showParameterHUD = true;
 
 //feel free to mess with the gradient grid size
@@ -677,14 +680,50 @@ void keyboardFunc(unsigned char key, int x, int y)
           methodAPaperStrength = 1.0f;
           methodABrushStrength = 0.35f;
           methodADiffusionStrength = 0.5f;
+          methodALineWidth = 1.0f;
       }
       else{
           methodBDepthThreshold = 0.02f;
           methodBNormalThreshold = 0.15f;
+          methodBEdgeThickness = 1;
       }
 
       cout << "Parameters reset." << endl;
       break;
+
+    case '[':
+      if (activeRenderMethod == 0)
+      {
+          methodALineWidth = std::max(
+              0.1f,
+              methodALineWidth - 0.1f
+          );
+      }
+      else
+      {
+          methodBEdgeThickness = std::max(
+              1,
+              methodBEdgeThickness - 1
+          );
+      }
+      break;
+
+    case ']':
+      if (activeRenderMethod == 0)
+      {
+          methodALineWidth = std::min(
+              3.0f,
+              methodALineWidth + 0.1f
+          );
+      }
+      else
+      {
+          methodBEdgeThickness = std::min(
+            4,
+              methodBEdgeThickness + 1
+          );
+      }
+       break;
   }
 }
 
@@ -806,6 +845,11 @@ void renderMethodBScreenPass()
       methodBNormalThreshold
   );
 
+  screenEdgeProgram->SetUniformVariablei(
+      "edgeThickness",
+      methodBEdgeThickness
+  );
+
   screenEdgeProgram->SetUniformVariablef(
       "depthDisplayScale",
       methodBDepthDisplayScale
@@ -873,6 +917,9 @@ void renderParameterHUD()
     std::ostringstream normalText;
     normalText << std::fixed << std::setprecision(3)
                << methodBNormalThreshold;
+    std::ostringstream lineText;
+    lineText << std::fixed << std::setprecision(2)
+            << methodALineWidth;
 
     drawHUDText(20, 25, "Chinese Ink NPR Parameters");
 
@@ -909,6 +956,11 @@ void renderParameterHUD()
           "Diffusion Strength: " + diffusionText.str() + " [O/K]"
       );
 
+      drawHUDText(
+          20, 155,
+          "Line Width: " + lineText.str() + " [[/]]"
+      );
+
       drawHUDText(20, 135, paperEffects ?
           "Paper Effects: ON [P]" : "Paper Effects: OFF [P]");
   }
@@ -922,10 +974,16 @@ void renderParameterHUD()
           20, 95,
           "Normal Threshold: " + normalText.str() + " [E/R]"
       );
+      drawHUDText(
+          20, 115,
+          "Edge Thickness: " +
+          std::to_string(methodBEdgeThickness) +
+          " [[/]]"
+      );
   }
 
-  drawHUDText(20, 160, "[Z] Reset Parameters");
-  drawHUDText(20, 180, "[H] Hide HUD");
+  drawHUDText(20, 190, "[Z] Reset Parameters");
+  drawHUDText(20, 215, "[H] Hide HUD");
 
     // Restore matrices.
     glPopMatrix();
@@ -1158,6 +1216,10 @@ void displayFunc()
         static_cast<float>(windowWidth),
         static_cast<float>(windowHeight)
     );
+    pipelineProgram->SetUniformVariablef(
+      "lineWidth",
+      methodALineWidth
+    );
 
     pipelineProgram->SetUniformVariablef(
         "paperStrength",
@@ -1331,6 +1393,10 @@ screenEdgeProgram->SetUniformVariablei(
 screenEdgeProgram->SetUniformVariablef(
     "depthThreshold",
     methodBDepthThreshold
+);
+screenEdgeProgram->SetUniformVariablei(
+    "edgeThickness",
+    methodBEdgeThickness
 );
 
 screenEdgeProgram->SetUniformVariablef(
