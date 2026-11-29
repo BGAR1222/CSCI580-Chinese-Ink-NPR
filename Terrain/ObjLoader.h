@@ -17,6 +17,9 @@ struct ObjMesh
 {
     // Three consecutive vertices per triangle.
     std::vector<ObjVertex> vertices;
+
+    // Original OBJ position index for each expanded vertex.
+    std::vector<std::size_t> positionIndices;
 };
 
 // Throws std::runtime_error with a file and line number on invalid geometry.

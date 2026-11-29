@@ -27,6 +27,7 @@
 #include "PaperTexture.h"
 #include "ObjLoader.h"
 #include "RenderTarget.h"
+#include "ContourLine.h"
 
 #include <iostream>
 #include <cstring>
@@ -93,6 +94,15 @@ VAO * vao = nullptr;
 VAO * gBufferVao = nullptr;
 VAO * screenEdgeVao = nullptr;
 
+// method A contour
+
+std::unique_ptr<PipelineProgram> contourProgram;
+std::unique_ptr<VAO> contourVao;
+std::unique_ptr<VBO> contourVbo;
+
+ContourLineMesh contourMesh;
+
+// paper Texture
 Texture * noiseTexture = nullptr;
 std::unique_ptr<Texture> paperTexture;
 std::unique_ptr<RenderTarget> gBufferTarget;
@@ -709,6 +719,90 @@ void renderMethodBScreenPass()
   glEnable(GL_DEPTH_TEST);
 }
 
+// new contour
+
+void drawContourLines(
+    float* modelViewMatrix,
+    float* projectionMatrix)
+{
+    // Skip terrain and the interior-only preview
+    if (!viewingObj || methodAChangeView == 1)
+        return;
+
+    // Convert the existing matrix array into a GLM matrix.
+    glm::mat4 transform(1.0f);
+
+    for (int column = 0; column < 4; ++column){
+        for (int row = 0; row < 4; ++row){
+            transform[column][row] = modelViewMatrix[column * 4 + row];
+        }
+    }
+
+    // Select valid (visible) contour edges using Equation (2)
+    const std::vector<glm::vec3> lines =
+        extractContourLineLines(contourMesh, transform);
+
+    if (lines.empty()){
+      return;
+    }
+
+    // Pack the endpoints into the float layout expected by the VBO
+    std::vector<float> positions;
+    positions.reserve(lines.size() * 3);
+
+    for (const glm::vec3& p : lines)
+    {
+        positions.insert(
+            positions.end(),
+            {p.x, p.y, p.z}
+        );
+    }
+
+    contourVbo->Bind();
+
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        positions.size() * sizeof(float),
+        positions.data(),
+        GL_DYNAMIC_DRAW
+    );
+
+    contourProgram->Bind();
+
+    contourProgram->SetUniformVariableMatrix4fv(
+        "modelViewMatrix",
+        GL_FALSE,
+        modelViewMatrix
+    );
+
+    contourProgram->SetUniformVariableMatrix4fv(
+        "projectionMatrix",
+        GL_FALSE,
+        projectionMatrix
+    );
+
+    contourProgram->SetUniformVariablei(
+        "changeView",
+        methodAChangeView
+    );
+
+    contourVao->Bind();
+
+    // Hide edges behind the model, while preserving the model depth
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_FALSE);
+    glLineWidth(2.0f);
+
+    glDrawArrays(
+        GL_LINES,
+        0,
+        static_cast<GLsizei>(lines.size())
+    );
+
+    glDepthMask(GL_TRUE);
+    glDepthFunc(GL_LESS);
+}
+
 // This is the main display function. It is called automatically by GLUT
 // if you are familiar with Unity, this is similar to the Update() function but for rendering.
 void displayFunc()
@@ -907,6 +1001,13 @@ void displayFunc()
 
     pipelineProgram->Bind();
 
+    // use new method A while doing Obj
+    pipelineProgram
+        ->SetUniformVariablei(
+          "useMeshContour",
+          viewingObj ? 1 : 0
+        );
+
     pipelineProgram
         ->SetUniformVariableMatrix4fv(
             "modelViewMatrix",
@@ -958,8 +1059,15 @@ void displayFunc()
             GL_TEXTURE0
         );
     }
-
+    
     vao->Bind();
+
+    // Slightly offset the model depth to reduce contour flickering.
+    if (viewingObj)
+    {
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(1.0f, 1.0f);
+    }
 
     glDrawArrays(
         GL_TRIANGLES,
@@ -967,7 +1075,25 @@ void displayFunc()
         numVertices
     );
 
+    if (viewingObj){
+      glDisable(GL_POLYGON_OFFSET_FILL);
+    }
+
+    // Draw the selected contour edges
+    drawContourLines(modelViewMatrix, projectionMatrix);
+
     glutSwapBuffers();
+
+
+    // vao->Bind();
+
+    // glDrawArrays(
+    //     GL_TRIANGLES,
+    //     0,
+    //     numVertices
+    // );
+
+    // glutSwapBuffers();
 }
 
 
@@ -1001,6 +1127,36 @@ void initObjGeometry(const ObjMesh& mesh)
     normals.insert(normals.end(), {vertex.normal.x, vertex.normal.y, vertex.normal.z});
     uvs.insert(uvs.end(), {uv.x, uv.y});
   }
+
+  // new contour line
+  // Build shared-edge information from the centered/scaled model.
+  contourMesh = buildContourLineMesh(positions, mesh.positionIndices);
+
+  // Create the program used to draw contour lines.
+  contourProgram.reset(new PipelineProgram());
+
+  if (contourProgram->BuildShadersFromFiles(
+          shaderBasePath,
+          "contourLineVertex.glsl",
+          "contourLineFragment.glsl") != 0)
+  {
+      throw std::runtime_error("Failed to build the contour line shaders.");
+  }
+
+  // Allocate an initial buffer. Its contents are replaced each frame.
+  const float initialLine[6] = {0, 0, 0, 0, 0, 0};
+
+  contourVbo.reset(
+      new VBO(2, 3, initialLine, GL_DYNAMIC_DRAW)
+  );
+
+  contourVao.reset(new VAO());
+
+  contourVao->ConnectPipelineProgramAndVBOAndShaderVariable(
+      contourProgram.get(),
+      contourVbo.get(),
+      "position"
+  );
 
   numVertices = static_cast<int>(mesh.vertices.size());
   vboVertices = new VBO(numVertices, 3, positions.data());

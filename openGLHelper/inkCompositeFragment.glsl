@@ -15,6 +15,8 @@ uniform float brushStrength;
 uniform float diffusionStrength;
 uniform float noiseScale;
 
+uniform bool useMeshContour;
+
 uniform int changeView; // 0 = final, 1 = interior ink, 2 = contour, 3 = combined
 
 float hashNoise(vec2 p)
@@ -164,7 +166,14 @@ void main()
   float inkValue = DiffuseLightLaddering(diffuse);
 
   // Freehand contour, from 0 (no line) to 1 (solid ink)
-  float contourMask = freehandContour(normal, viewDir, diffuse);
+  //float contourMask = freehandContour(normal, viewDir, diffuse);
+  float contourMask;
+
+  if (useMeshContour){
+    contourMask = 0.0;
+  }else{
+      contourMask = freehandContour(normal, viewDir, diffuse);
+  }
 
   // Combine interior and contour ink before paper compositing.
   float interiorLight = 1.0 - inkValue;
