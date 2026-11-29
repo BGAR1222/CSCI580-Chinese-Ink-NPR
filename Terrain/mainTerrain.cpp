@@ -51,7 +51,7 @@
 #endif
 
 #if defined(WIN32) || defined(_WIN32)
-  char shaderBasePath[1024] = SHADER_BASE_PATH;
+  char shaderBasePath[1024] = "../openGLHelper";
 #else
   char shaderBasePath[1024] = "../openGLHelper";
 #endif
@@ -118,6 +118,10 @@ int activeRenderMethod = 0;
 // 6 = normal edge
 // 7 = combined edge
 int methodBDebugView = 0;
+
+float methodAPaperStrength = 1.0f;
+float methodABrushStrength = 0.35f;
+float methodADiffusionStrength = 0.5f;
 
 float methodBDepthThreshold = 0.02f;
 float methodBNormalThreshold = 0.15f;
@@ -571,6 +575,53 @@ void keyboardFunc(unsigned char key, int x, int y)
 
     // GUI
     //Depth Threshold
+
+    //Paper Strength
+    case 't':
+    case 'T':
+        methodAPaperStrength = std::max(
+            0.0f, methodAPaperStrength - 0.1f
+        );
+        break;
+
+    case 'y':
+    case 'Y':
+        methodAPaperStrength = std::min(
+            2.0f, methodAPaperStrength + 0.1f
+        );
+        break;
+
+    //Brush Strength
+    case 'u':
+    case 'U':
+        methodABrushStrength = std::max(
+            0.0f, methodABrushStrength - 0.05f
+        );
+        break;
+
+    case 'i':
+    case 'I':
+        methodABrushStrength = std::min(
+            1.0f, methodABrushStrength + 0.05f
+        );
+        break;
+
+    //Diffusion Strength
+    case 'o':
+    case 'O':
+        methodADiffusionStrength = std::max(
+            0.0f, methodADiffusionStrength - 0.05f
+        );
+        break;
+
+    case 'k':
+    case 'K':
+        methodADiffusionStrength = std::min(
+            1.0f, methodADiffusionStrength + 0.05f
+        );
+        break;
+
+
     case 'q':
     case 'Q':
         methodBDepthThreshold = std::max(
@@ -622,11 +673,18 @@ void keyboardFunc(unsigned char key, int x, int y)
     // Reset parameters
     case 'z':
     case 'Z':
-        methodBDepthThreshold = 0.02f;
-        methodBNormalThreshold = 0.15f;
-        cout << "Parameters reset." << endl;
-        break;
+        if (activeRenderMethod == 0){
+          methodAPaperStrength = 1.0f;
+          methodABrushStrength = 0.35f;
+          methodADiffusionStrength = 0.5f;
+      }
+      else{
+          methodBDepthThreshold = 0.02f;
+          methodBNormalThreshold = 0.15f;
+      }
 
+      cout << "Parameters reset." << endl;
+      break;
   }
 }
 
@@ -823,18 +881,51 @@ void renderParameterHUD()
         activeRenderMethod == 0 ? "Method A" : "Method B"
     );
 
-    drawHUDText(
-        20, 75,
-        "Depth Threshold: " + depthText.str() + " [Q/W]"
-    );
+    if (activeRenderMethod == 0){
+      std::ostringstream paperText;
+      paperText << std::fixed << std::setprecision(2)
+                << methodAPaperStrength;
 
-    drawHUDText(
-        20, 95,
-        "Normal Threshold: " + normalText.str() + " [E/R]"
-    );
+      std::ostringstream brushText;
+      brushText << std::fixed << std::setprecision(2)
+                << methodABrushStrength;
 
-    drawHUDText(20, 120, "[Z] Reset Parameters");
-    drawHUDText(20, 140, "[H] Hide HUD");
+      std::ostringstream diffusionText;
+      diffusionText << std::fixed << std::setprecision(2)
+                    << methodADiffusionStrength;
+
+      drawHUDText(
+          20, 75,
+          "Paper Strength: " + paperText.str() + " [T/Y]"
+      );
+
+      drawHUDText(
+          20, 95,
+          "Brush Strength: " + brushText.str() + " [U/I]"
+      );
+
+      drawHUDText(
+          20, 115,
+          "Diffusion Strength: " + diffusionText.str() + " [O/K]"
+      );
+
+      drawHUDText(20, 135, paperEffects ?
+          "Paper Effects: ON [P]" : "Paper Effects: OFF [P]");
+  }
+  else{
+      drawHUDText(
+          20, 75,
+          "Depth Threshold: " + depthText.str() + " [Q/W]"
+      );
+
+      drawHUDText(
+          20, 95,
+          "Normal Threshold: " + normalText.str() + " [E/R]"
+      );
+  }
+
+  drawHUDText(20, 160, "[Z] Reset Parameters");
+  drawHUDText(20, 180, "[H] Hide HUD");
 
     // Restore matrices.
     glPopMatrix();
@@ -1070,17 +1161,17 @@ void displayFunc()
 
     pipelineProgram->SetUniformVariablef(
         "paperStrength",
-        paperEffects ? 1.0f : 0.0f
+        paperEffects ? methodAPaperStrength : 0.0f
     );
 
     pipelineProgram->SetUniformVariablef(
         "brushStrength",
-        paperEffects ? 0.35f : 0.0f
+        paperEffects ? methodABrushStrength : 0.0f
     );
 
     pipelineProgram->SetUniformVariablef(
         "diffusionStrength",
-        paperEffects ? 0.5f : 0.0f
+        paperEffects ? methodADiffusionStrength : 0.0f
     );
 
     glUniform1i(
