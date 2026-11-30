@@ -137,7 +137,7 @@ float methodBDepthThreshold = 0.02f;
 float methodBNormalThreshold = 0.15f;
 float methodBDepthDisplayScale = 20.0f;
 
-float methodALineWidth = 1.0f;
+float methodALineWidth = 2.0f;
 int methodBEdgeThickness = 1;
 
 bool showParameterHUD = true;
@@ -959,7 +959,7 @@ void drawContourLines(
     // Hide edges behind the model, while preserving the model depth
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
-    glLineWidth(2.0f);
+    glLineWidth(methodALineWidth);
 
     glDrawArrays(
         GL_LINES,
