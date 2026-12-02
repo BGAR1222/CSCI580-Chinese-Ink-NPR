@@ -47,6 +47,7 @@ The following camera controls are provided by the starter code:
 - B key: Show the final screen-space Method B rendering.
 - 0-3 keys: Show Method A final, interior-ink, contour, and combined views.
 - L key: Toggle variable-width and broken OBJ strokes in Method A.
+- Left / right bracket keys: Decrease / increase Method A's base line width (0.1–6 px for OBJ contours) or Method B's edge thickness.
 - J key: Toggle Li and Li's grayscale mapping in Method A. Standard lighting is the default.
 - 4 key: Show the Method B object mask.
 - 5 key: Show the Method B object-mask edge.
@@ -55,7 +56,7 @@ The following camera controls are provided by the starter code:
 - 8 key: Show the Method B combined edge map.
 - 9 key: Show the Method B encoded normal buffer.
 - D key: Show the Method B linear-depth buffer.
-- M key: Switch between continuous tones and five noise-modulated ink bands in Method B.
+- M key: Switch between five noise-modulated ink bands (the default) and continuous tones in Method B.
 - V key: Toggle screen-space ink diffusion in the final Method B view.
 - O / K keys: Decrease / increase Method A's wash strength or Method B's diffusion strength.
 - Minus / Plus keys: Decrease / increase Method B's main spread distance (1–6 pixels).
@@ -73,7 +74,7 @@ Method A darkens areas away from the light by default. Press J to use the
 grayscale mapping of Eq. (6), which maps stronger diffuse light to darker
 tones.
 
-Method B's optional five-tone mode perturbs the input light before
+Method B's default five-tone mode perturbs the input light before
 quantization and smooths the transitions between ink levels, following
 Yan et al. [4].
 

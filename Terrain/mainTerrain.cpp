@@ -159,8 +159,9 @@ constexpr int methodBBoundarySteps = 3;
 float methodBDiffusionStrength = defaultMethodBDiffusionStrength;
 int methodBSpreadSteps = defaultMethodBSpreadSteps;
 bool methodBDiffusionEnabled = true;
-bool methodBBandingEnabled = false;
+bool methodBBandingEnabled = true;
 
+constexpr float maxMethodALineWidth = 6.0f;
 float methodALineWidth = 2.0f;
 int methodBEdgeThickness = 1;
 
@@ -762,7 +763,7 @@ void keyboardFunc(unsigned char key, int x, int y)
           methodBDiffusionStrength = defaultMethodBDiffusionStrength;
           methodBSpreadSteps = defaultMethodBSpreadSteps;
           methodBDiffusionEnabled = true;
-          methodBBandingEnabled = false;
+          methodBBandingEnabled = true;
       }
 
       cout << "Parameters reset." << endl;
@@ -789,7 +790,7 @@ void keyboardFunc(unsigned char key, int x, int y)
       if (activeRenderMethod == 0)
       {
           methodALineWidth = std::min(
-              3.0f,
+              maxMethodALineWidth,
               methodALineWidth + 0.1f
           );
       }
@@ -1084,7 +1085,7 @@ void renderParameterHUD()
                << methodBNormalThreshold;
     std::ostringstream lineText;
     lineText << std::fixed << std::setprecision(2)
-            << methodALineWidth;
+            << methodALineWidth << " / " << maxMethodALineWidth;
 
     drawHUDText(20, 25, "Chinese Ink NPR Parameters");
 
