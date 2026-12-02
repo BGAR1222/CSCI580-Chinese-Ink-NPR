@@ -11,6 +11,7 @@ out vec3 viewPosition;
 out vec3 viewDirection;
 out float viewDepth;
 out vec2 terrainUV;
+out vec3 objectPosition;
 
 //2. *or* you can compute what would be the uv's on the fly by passing in the dimensions of the mesh as uniforms
 uniform mat4 modelViewMatrix;
@@ -98,4 +99,5 @@ void main()
   mat3 normalMatrix = transpose(inverse(mat3(modelViewMatrix)));
 
   surfaceNormal = normalize(normalMatrix * modelNormal);
+  objectPosition = displacedPosition;
 }

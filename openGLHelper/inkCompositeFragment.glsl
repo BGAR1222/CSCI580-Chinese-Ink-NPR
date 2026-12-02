@@ -8,6 +8,7 @@ out vec4 c;
 
 uniform sampler2D noiseTexture;
 uniform sampler2D paperTexture;
+uniform sampler2D inkWashTexture;
 uniform vec2 viewportSize;
 // Paper and brush controls.
 uniform float paperStrength;
@@ -51,15 +52,6 @@ vec3 compositePaperInk(float inputDensity, vec2 paperUV, vec2 pixelPosition)
     vec3 paper = clamp(vec3(0.92, 0.89, 0.80) *
         (1.0 + (grain - 0.5) * clamp(paperStrength, 0.0, 3.0)), 0.0, 1.0);
 
-    // Perturb and soften tone boundaries; no neighbor transport.
-    float lowNoise = valueNoise(p * 0.012) - 0.5;
-    float wetness = clamp(diffusionStrength, 0.0, 1.0);
-    float feather = 0.12 * wetness;
-    float wetDensity = smoothstep(-feather, 1.0 + feather,
-        density + lowNoise * 0.30 * wetness);
-    float edgeWeight = 4.0 * density * (1.0 - density);
-    density = mix(density, wetDensity, wetness * edgeWeight);
-
     // Fine grain and sparse, irregular pores.
     vec2 warped = p + 3.0 * vec2(valueNoise(p * 0.065),
                                 valueNoise(p * 0.065 + vec2(37, 91)));
@@ -85,8 +77,8 @@ const float phase = 0.0;
 const float omissionThreshold = 0.5;
 uniform float lineWidth;
 
-// Li's method for stratify the color of ink black & white (equation 6).
-float DiffuseLightLaddering(float dif)
+// Li and Li Eq. (6) outputs grayscale (1 is white).
+float diffuseGray(float dif)
 {
   float result = 0.1; //default value if diffuse >= 0.725
   float lerp= 0.0; // t in lerp(a,b,t)
@@ -115,6 +107,24 @@ float DiffuseLightLaddering(float dif)
   return result;
 }
 
+
+float washTransition(float diffuse, float start, float end, float wash, float strength)
+{
+    float t = (diffuse - start) / (end - start);
+    float hand = 4.0 * clamp(t, 0.0, 1.0) * (1.0 - clamp(t, 0.0, 1.0));
+    float shifted = t + strength * (0.36 * wash + 0.16 * (0.5 - t)) * hand;
+    return mix(clamp(t, 0.0, 1.0), smoothstep(0.0, 1.0, shifted), strength);
+}
+
+float texturedGray(float diffuse)
+{
+    float wash = texture(inkWashTexture, terrainUV * 1.6).r * 2.0 - 1.0;
+    float strength = diffusionStrength;
+    float lightRamp = washTransition(diffuse, 0.025, 0.275, wash, strength);
+    float midRamp = washTransition(diffuse, 0.400, 0.500, wash, strength);
+    float darkRamp = washTransition(diffuse, 0.625, 0.725, wash, strength * 0.65);
+    return 1.0 - 0.3 * lightRamp - 0.4 * midRamp - 0.2 * darkRamp;
+}
 
 // Line thickness
 
@@ -161,9 +171,10 @@ void main()
   vec3 viewDir = normalize(-viewPosition);
   vec3 lightDir = normalize(vec3(-0.5, 1.0, 0.4));
 
-  // Interior ink
+  // Interior grayscale
   float diffuse = max(dot(normal, lightDir), 0.0);
-  float inkValue = DiffuseLightLaddering(diffuse);
+  float interiorLight = changeView == 0 && diffusionStrength > 0.0
+      ? texturedGray(diffuse) : diffuseGray(diffuse);
 
   // Freehand contour, from 0 (no line) to 1 (solid ink)
   //float contourMask = freehandContour(normal, viewDir, diffuse);
@@ -176,7 +187,6 @@ void main()
   }
 
   // Combine interior and contour ink before paper compositing.
-  float interiorLight = 1.0 - inkValue;
   float contourLight = 1.0 - contourMask;
   float combinedInk = 1.0 - interiorLight * contourLight;
 

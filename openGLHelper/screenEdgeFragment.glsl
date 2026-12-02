@@ -3,17 +3,34 @@
 in vec2 screenUV;
 
 uniform sampler2D gBufferTexture;
-uniform sampler2D paperTexture;
+uniform sampler2D toneNoiseTexture;
 uniform vec2 texelSize;
 
 uniform int debugView;
 uniform float depthThreshold;
 uniform float normalThreshold;
 uniform float depthDisplayScale;
-uniform float paperStrength;
 uniform int edgeThickness;
+uniform bool bandingEnabled;
 
 out vec4 fragColor;
+
+float gaussianStep(float value, float threshold, float sigma)
+{
+    float z = clamp((value - threshold) / sigma, -8.0, 8.0);
+    // Logistic approximation of a Gaussian-smoothed step.
+    return 1.0 / (1.0 + exp(-1.702 * z));
+}
+
+float bandedInk(float diffuse, float noise)
+{
+    float perturbed = clamp(diffuse + (noise - 0.5) * 0.22, 0.0, 1.0);
+    float sigma = clamp(0.45 * fwidth(diffuse), 0.014, 0.052);
+    return 0.82 - 0.18 * gaussianStep(perturbed, 0.18, sigma)
+                - 0.19 * gaussianStep(perturbed, 0.36, sigma)
+                - 0.19 * gaussianStep(perturbed, 0.57, sigma)
+                - 0.16 * gaussianStep(perturbed, 0.77, sigma);
+}
 
 void main(){
     vec4 center = texture(gBufferTexture, screenUV);
@@ -50,10 +67,9 @@ void main(){
 
         for (int i = 0; i < 4; i++)
         {
-            vec4 neighbor = texture(
-                gBufferTexture,
-                screenUV + offsets[i] * texelSize * float(radius)
-            );
+            vec2 neighborUV = clamp(screenUV + offsets[i] * texelSize * float(radius),
+                                    texelSize * 0.5, 1.0 - texelSize * 0.5);
+            vec4 neighbor = texture(gBufferTexture, neighborUV);
 
             // Get the neighbor's depth and object mask
             float neighborDepth = neighbor.a;
@@ -132,28 +148,10 @@ void main(){
         return;
     }
 
-    // Method B final view. Unlike Method A's fixed Li-and-Li light
-    // ladder, this method uses a continuous normal-derived wash tone
-    // and reinforces it with screen-space mask, depth, and normal edges.
     vec3 lightDirection = normalize(vec3(-0.5, 1.0, 0.4));
     float diffuse = max(dot(centerNormal, lightDirection), 0.0);
 
-    float interiorInk = centerMask *
-        (0.08 + 0.62 * (1.0 - smoothstep(0.15, 0.90, diffuse)));
-
-    float finalInk = max(interiorInk, combinedEdge);
-
-    float paperGrain = texture(paperTexture, screenUV).r;
-    vec3 paperColor = vec3(0.92, 0.89, 0.80) *
-        (1.0 + (paperGrain - 0.5) * clamp(paperStrength, 0.0, 2.0));
-    paperColor = clamp(paperColor, 0.0, 1.0);
-
-    vec3 inkColor = vec3(0.04, 0.045, 0.04);
-    vec3 finalColor = mix(
-        paperColor,
-        inkColor,
-        clamp(finalInk, 0.0, 1.0)
-    );
-
-    fragColor = vec4(finalColor, 1.0);
+    float ink = bandingEnabled ? bandedInk(diffuse, texture(toneNoiseTexture, screenUV).r)
+        : (0.08 + 0.62 * (1.0 - smoothstep(0.15, 0.90, diffuse)));
+    fragColor = vec4(max(centerMask * ink, combinedEdge), 0.0, 0.0, 1.0);
 }

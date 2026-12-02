@@ -6,7 +6,9 @@
 class RenderTarget
 {
 public:
-    RenderTarget(int width, int height);
+    enum class Kind { GBuffer, InkDensity };
+
+    RenderTarget(int width, int height, Kind kind = Kind::GBuffer);
     ~RenderTarget();
 
     RenderTarget(const RenderTarget&) = delete;
@@ -20,6 +22,7 @@ public:
 
     // Bind its color texture so another shader can sample it.
     void BindColorTexture(GLenum textureUnit) const;
+    void BindToneNoiseTexture(GLenum textureUnit) const;
 
     // Return drawing to the normal application window.
     static void BindDefault();
@@ -33,12 +36,15 @@ public:
 private:
     void Create(int width, int height);
     void Destroy();
+    void CreateColorAttachment(GLuint& texture, GLenum attachment, GLint storage, GLenum format) const;
 
     int width;
     int height;
+    Kind kind;
 
     GLuint framebuffer;
     GLuint colorTexture;
+    GLuint toneNoiseTexture;
     GLuint depthRenderbuffer;
 };
 

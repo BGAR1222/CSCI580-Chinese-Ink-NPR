@@ -59,6 +59,17 @@
 
 using namespace std;
 
+class GBufferProgram : public PipelineProgram
+{
+protected:
+    int PreLink() override
+    {
+        glBindFragDataLocation(programHandle, 0, "gBuffer");
+        glBindFragDataLocation(programHandle, 1, "toneNoise");
+        return 0;
+    }
+};
+
 int mousePos[2]; // x,y screen coordinates of the current mouse position
 
 int leftMouseButton = 0; // 1 if pressed, 0 if not 
@@ -88,6 +99,7 @@ OpenGLMatrix matrix;
 PipelineProgram * pipelineProgram = nullptr;
 PipelineProgram * gBufferProgram = nullptr;
 PipelineProgram * screenEdgeProgram = nullptr;
+std::unique_ptr<PipelineProgram> inkDiffusionProgram;
 
 VBO * vboVertices = nullptr;
 std::unique_ptr<VBO> vboNormals;
@@ -102,13 +114,16 @@ VAO * screenEdgeVao = nullptr;
 std::unique_ptr<PipelineProgram> contourProgram;
 std::unique_ptr<VAO> contourVao;
 std::unique_ptr<VBO> contourVbo;
+std::unique_ptr<VBO> contourStyleVbo;
 
 ContourLineMesh contourMesh;
 
 // paper Texture
 Texture * noiseTexture = nullptr;
 std::unique_ptr<Texture> paperTexture;
+std::unique_ptr<Texture> inkWashTexture;
 std::unique_ptr<RenderTarget> gBufferTarget;
+std::unique_ptr<RenderTarget> methodBInkTargets[2];
 
 bool showGBufferDebug = false;
 bool paperEffects = true;
@@ -132,10 +147,18 @@ int methodBDebugView = 0;
 float methodAPaperStrength = 1.0f;
 float methodABrushStrength = 0.35f;
 float methodADiffusionStrength = 0.5f;
+bool methodAFreehand = true;
 
 float methodBDepthThreshold = 0.02f;
 float methodBNormalThreshold = 0.15f;
 float methodBDepthDisplayScale = 20.0f;
+constexpr float defaultMethodBDiffusionStrength = 0.8f;
+constexpr int defaultMethodBSpreadSteps = 3;
+constexpr int methodBBoundarySteps = 3;
+float methodBDiffusionStrength = defaultMethodBDiffusionStrength;
+int methodBSpreadSteps = defaultMethodBSpreadSteps;
+bool methodBDiffusionEnabled = true;
+bool methodBBandingEnabled = false;
 
 float methodALineWidth = 2.0f;
 int methodBEdgeThickness = 1;
@@ -335,9 +358,14 @@ void reshapeFunc(int w, int h)
   glViewport(0, 0, w, h);
 
   if (gBufferTarget)
-{
+  {
     gBufferTarget->Resize(w, h);
-}
+  }
+  for (auto& target : methodBInkTargets)
+  {
+    if (target)
+      target->Resize(w, h);
+  }
 
   // When the window has been resized, we need to re-set our projection matrix.
   matrix.SetMatrixMode(OpenGLMatrix::Projection);
@@ -620,21 +648,46 @@ void keyboardFunc(unsigned char key, int x, int y)
         );
         break;
 
-    //Diffusion Strength
     case 'o':
     case 'O':
-        methodADiffusionStrength = std::max(
-            0.0f, methodADiffusionStrength - 0.05f
-        );
-        break;
-
     case 'k':
     case 'K':
-        methodADiffusionStrength = std::min(
-            1.0f, methodADiffusionStrength + 0.05f
-        );
+    {
+        float& strength = activeRenderMethod == 0
+            ? methodADiffusionStrength : methodBDiffusionStrength;
+        float step = (key == 'k' || key == 'K') ? 0.05f : -0.05f;
+        strength = std::max(0.0f, std::min(1.0f, strength + step));
+        break;
+    }
+
+    case 'v':
+    case 'V':
+        if (activeRenderMethod == 1)
+            methodBDiffusionEnabled = !methodBDiffusionEnabled;
         break;
 
+    case 'l':
+    case 'L':
+        if (activeRenderMethod == 0)
+            methodAFreehand = !methodAFreehand;
+        break;
+
+    case 'm':
+    case 'M':
+        if (activeRenderMethod == 1)
+            methodBBandingEnabled = !methodBBandingEnabled;
+        break;
+
+    case '-':
+        if (activeRenderMethod == 1)
+            methodBSpreadSteps = std::max(1, methodBSpreadSteps - 1);
+        break;
+
+    case '=':
+    case '+':
+        if (activeRenderMethod == 1)
+            methodBSpreadSteps = std::min(6, methodBSpreadSteps + 1);
+        break;
 
     case 'q':
     case 'Q':
@@ -692,11 +745,16 @@ void keyboardFunc(unsigned char key, int x, int y)
           methodABrushStrength = 0.35f;
           methodADiffusionStrength = 0.5f;
           methodALineWidth = 1.0f;
+          methodAFreehand = true;
       }
       else{
           methodBDepthThreshold = 0.02f;
           methodBNormalThreshold = 0.15f;
           methodBEdgeThickness = 1;
+          methodBDiffusionStrength = defaultMethodBDiffusionStrength;
+          methodBSpreadSteps = defaultMethodBSpreadSteps;
+          methodBDiffusionEnabled = true;
+          methodBBandingEnabled = false;
       }
 
       cout << "Parameters reset." << endl;
@@ -780,6 +838,7 @@ void renderGBufferPass(
   {
       noiseTexture->Bind(GL_TEXTURE0);
   }
+  inkWashTexture->Bind(GL_TEXTURE3);
 
   gBufferVao->Bind();
 
@@ -792,46 +851,18 @@ void renderGBufferPass(
 
 void renderMethodBScreenPass()
 {
-  RenderTarget::BindDefault();
-
-  glViewport(
-      0,
-      0,
-      windowWidth,
-      windowHeight
-  );
-
-  glClearColor(
-      0.92f,
-      0.89f,
-      0.80f,
-      1.0f
-  );
-
-  glClear(
-      GL_COLOR_BUFFER_BIT |
-      GL_DEPTH_BUFFER_BIT
-  );
+  if (methodBDebugView == 0)
+    methodBInkTargets[0]->BindForWriting();
+  else
+    RenderTarget::BindDefault();
 
   // The full-screen triangle must not be rejected by geometry depth.
   glDisable(GL_DEPTH_TEST);
 
   screenEdgeProgram->Bind();
 
-  // Unit 1 contains the procedural paper texture. Unit 2 contains
-  // the RGBA16F G-buffer (RGB normal, A linear view-space depth).
-  paperTexture->Bind(GL_TEXTURE1);
   gBufferTarget->BindColorTexture(GL_TEXTURE2);
-
-  screenEdgeProgram->SetUniformVariablei(
-      "gBufferTexture",
-      2
-  );
-
-  screenEdgeProgram->SetUniformVariablei(
-      "paperTexture",
-      1
-  );
+  gBufferTarget->BindToneNoiseTexture(GL_TEXTURE3);
 
   glUniform2f(
       screenEdgeProgram->GetUniformVariableHandle(
@@ -865,11 +896,7 @@ void renderMethodBScreenPass()
       "depthDisplayScale",
       methodBDepthDisplayScale
   );
-
-  screenEdgeProgram->SetUniformVariablef(
-      "paperStrength",
-      paperEffects ? 1.0f : 0.0f
-  );
+  screenEdgeProgram->SetUniformVariablei("bandingEnabled", methodBBandingEnabled);
 
   screenEdgeVao->Bind();
 
@@ -880,12 +907,41 @@ void renderMethodBScreenPass()
       3
   );
 
-  // Restore shared OpenGL state for Method A and the future GUI pass.
-  glBindTexture(GL_TEXTURE_2D, 0);
-  glActiveTexture(GL_TEXTURE0);
-  glEnable(GL_DEPTH_TEST);
 }
 
+void renderMethodBInkComposite()
+{
+  enum Stage { MainSpread, BoundaryAbsorption, Composite };
+  const float strength = methodBDiffusionEnabled ? methodBDiffusionStrength : 0.0f;
+
+  inkDiffusionProgram->Bind();
+  paperTexture->Bind(GL_TEXTURE1);
+  screenEdgeVao->Bind();
+
+  // Each pass reads the previous density texture and writes to the other.
+  int source = 0;
+  if (strength > 0.0f)
+  {
+    const int steps = methodBSpreadSteps + methodBBoundarySteps;
+    for (int step = 0; step < steps; ++step)
+    {
+      const int destination = 1 - source;
+      methodBInkTargets[destination]->BindForWriting();
+      methodBInkTargets[source]->BindColorTexture(GL_TEXTURE2);
+      const Stage stage = step < methodBSpreadSteps ? MainSpread : BoundaryAbsorption;
+      inkDiffusionProgram->SetUniformVariablei("stage", stage);
+      glDrawArrays(GL_TRIANGLES, 0, 3);
+      source = destination;
+    }
+  }
+
+  RenderTarget::BindDefault();
+  methodBInkTargets[source]->BindColorTexture(GL_TEXTURE2);
+  inkDiffusionProgram->SetUniformVariablei("stage", Composite);
+  inkDiffusionProgram->SetUniformVariablef("diffusionStrength", strength);
+  inkDiffusionProgram->SetUniformVariablef("paperStrength", paperEffects ? 1.0f : 0.0f);
+  glDrawArrays(GL_TRIANGLES, 0, 3);
+}
 
 // new contour
 
@@ -907,7 +963,7 @@ void drawContourLines(
     }
 
     // Select valid (visible) contour edges using Equation (2)
-    const std::vector<glm::vec3> lines =
+    const auto lines =
         extractContourLineLines(contourMesh, transform);
 
     if (lines.empty()){
@@ -916,14 +972,15 @@ void drawContourLines(
 
     // Pack the endpoints into the float layout expected by the VBO
     std::vector<float> positions;
+    std::vector<float> styles;
     positions.reserve(lines.size() * 3);
+    styles.reserve(lines.size() * 2);
 
-    for (const glm::vec3& p : lines)
+    for (const auto& vertex : lines)
     {
-        positions.insert(
-            positions.end(),
-            {p.x, p.y, p.z}
-        );
+        const glm::vec3& p = vertex.position;
+        positions.insert(positions.end(), {p.x, p.y, p.z});
+        styles.insert(styles.end(), {vertex.bend, vertex.diffuse});
     }
 
     contourVbo->Bind();
@@ -934,6 +991,8 @@ void drawContourLines(
         positions.data(),
         GL_DYNAMIC_DRAW
     );
+    contourStyleVbo->Bind();
+    glBufferData(GL_ARRAY_BUFFER, styles.size() * sizeof(float), styles.data(), GL_DYNAMIC_DRAW);
 
     contourProgram->Bind();
 
@@ -949,17 +1008,19 @@ void drawContourLines(
         projectionMatrix
     );
 
-    contourProgram->SetUniformVariablei(
-        "changeView",
-        methodAChangeView
-    );
+    glUniform2f(contourProgram->GetUniformVariableHandle("viewportSize"),
+                static_cast<float>(windowWidth), static_cast<float>(windowHeight));
+    contourProgram->SetUniformVariablef("lineWidth", methodALineWidth);
+    contourProgram->SetUniformVariablei("freehand", methodAFreehand);
+    contourProgram->SetUniformVariablei("changeView", methodAChangeView);
 
     contourVao->Bind();
 
     // Hide edges behind the model, while preserving the model depth
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
-    glLineWidth(methodALineWidth);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glDrawArrays(
         GL_LINES,
@@ -967,6 +1028,7 @@ void drawContourLines(
         static_cast<GLsizei>(lines.size())
     );
 
+    glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
     glDepthFunc(GL_LESS);
 }
@@ -1048,7 +1110,7 @@ void renderParameterHUD()
 
       drawHUDText(
           20, 115,
-          "Diffusion Strength: " + diffusionText.str() + " [O/K]"
+          "Ink Wash Strength: " + diffusionText.str() + " [O/K]"
       );
 
       drawHUDText(
@@ -1058,6 +1120,8 @@ void renderParameterHUD()
 
       drawHUDText(20, 135, paperEffects ?
           "Paper Effects: ON [P]" : "Paper Effects: OFF [P]");
+      if (viewingObj)
+          drawHUDText(20, 175, methodAFreehand ? "Contour: Freehand [L]" : "Contour: Uniform [L]");
   }
   else{
       drawHUDText(
@@ -1075,10 +1139,17 @@ void renderParameterHUD()
           std::to_string(methodBEdgeThickness) +
           " [[/]]"
       );
+      std::ostringstream diffusionText;
+      diffusionText << std::fixed << std::setprecision(2) << methodBDiffusionStrength;
+      drawHUDText(20, 135,
+          std::string("Ink Diffusion: ") + (methodBDiffusionEnabled ? "ON" : "OFF") +
+          " [V]   Strength: " + diffusionText.str() + " [O/K]");
+      drawHUDText(20, 155,
+          "Main Spread: " + std::to_string(methodBSpreadSteps) + " px [-/+]");
+      drawHUDText(20, 175, methodBBandingEnabled ? "Tone: Five bands [M]" : "Tone: Continuous [M]");
   }
 
-  drawHUDText(20, 190, "[Z] Reset Parameters");
-  drawHUDText(20, 215, "[H] Hide HUD");
+  drawHUDText(20, 200, "[Z] Reset   [H] Hide HUD");
 
     // Restore matrices.
     glPopMatrix();
@@ -1255,6 +1326,10 @@ void displayFunc()
         );
 
         renderMethodBScreenPass();
+        if (methodBDebugView == 0)
+            renderMethodBInkComposite();
+        glActiveTexture(GL_TEXTURE0);
+        glEnable(GL_DEPTH_TEST);
         renderParameterHUD();
 
         glutSwapBuffers();
@@ -1262,23 +1337,11 @@ void displayFunc()
     }
 
     // ---------------------------------------------------------
-    // Existing Method A rendering path
+    // Method A: paint the interior, then draw the visible contour.
     // ---------------------------------------------------------
     RenderTarget::BindDefault();
-
-    glViewport(
-        0,
-        0,
-        windowWidth,
-        windowHeight
-    );
-
-    glClearColor(
-        0.92f,
-        0.89f,
-        0.80f,
-        1.0f
-    );
+    glViewport(0, 0, windowWidth, windowHeight);
+    glClearColor(0.92f, 0.89f, 0.80f, 1.0f);
 
     glClear(
         GL_COLOR_BUFFER_BIT |
@@ -1310,40 +1373,23 @@ void displayFunc()
             projectionMatrix
         );
 
-    glUniform2f(
-        pipelineProgram
-            ->GetUniformVariableHandle(
-                "viewportSize"
-            ),
-        static_cast<float>(windowWidth),
-        static_cast<float>(windowHeight)
-    );
     pipelineProgram->SetUniformVariablef(
       "lineWidth",
       methodALineWidth
     );
 
-    pipelineProgram->SetUniformVariablef(
-        "paperStrength",
-        paperEffects ? methodAPaperStrength : 0.0f
-    );
-
-    pipelineProgram->SetUniformVariablef(
-        "brushStrength",
-        paperEffects ? methodABrushStrength : 0.0f
-    );
-
+    glUniform2f(pipelineProgram->GetUniformVariableHandle("viewportSize"),
+                static_cast<float>(windowWidth), static_cast<float>(windowHeight));
+    pipelineProgram->SetUniformVariablei("changeView", methodAChangeView);
+    pipelineProgram->SetUniformVariablef("paperStrength", paperEffects ? methodAPaperStrength : 0.0f);
+    pipelineProgram->SetUniformVariablef("brushStrength", paperEffects ? methodABrushStrength : 0.0f);
     pipelineProgram->SetUniformVariablef(
         "diffusionStrength",
         paperEffects ? methodADiffusionStrength : 0.0f
     );
 
-    glUniform1i(
-        pipelineProgram->GetUniformVariableHandle("changeView"),
-        methodAChangeView
-    );
-
     paperTexture->Bind(GL_TEXTURE1);
+    inkWashTexture->Bind(GL_TEXTURE3);
 
     if (noiseTexture)
     {
@@ -1374,6 +1420,7 @@ void displayFunc()
     // Draw the selected contour edges
     drawContourLines(modelViewMatrix, projectionMatrix);
 
+    glActiveTexture(GL_TEXTURE0);
     renderParameterHUD();
 
     glutSwapBuffers();
@@ -1432,7 +1479,8 @@ void initObjGeometry(const ObjMesh& mesh)
   if (contourProgram->BuildShadersFromFiles(
           shaderBasePath,
           "contourLineVertex.glsl",
-          "contourLineFragment.glsl") != 0)
+          "contourLineFragment.glsl",
+          "contourLineGeometry.glsl") != 0)
   {
       throw std::runtime_error("Failed to build the contour line shaders.");
   }
@@ -1443,6 +1491,8 @@ void initObjGeometry(const ObjMesh& mesh)
   contourVbo.reset(
       new VBO(2, 3, initialLine, GL_DYNAMIC_DRAW)
   );
+  const float initialStyle[4] = {0, 0, 0, 0};
+  contourStyleVbo.reset(new VBO(2, 2, initialStyle, GL_DYNAMIC_DRAW));
 
   contourVao.reset(new VAO());
 
@@ -1451,6 +1501,8 @@ void initObjGeometry(const ObjMesh& mesh)
       contourVbo.get(),
       "position"
   );
+  contourVao->ConnectPipelineProgramAndVBOAndShaderVariable(
+      contourProgram.get(), contourStyleVbo.get(), "strokeStyle");
 
   numVertices = static_cast<int>(mesh.vertices.size());
   vboVertices = new VBO(numVertices, 3, positions.data());
@@ -1481,7 +1533,7 @@ void initScene(const ObjMesh* model)
   {
     throw std::runtime_error("Failed to build the ink shaders.");
   } 
-  gBufferProgram = new PipelineProgram();
+  gBufferProgram = new GBufferProgram();
 
   if (gBufferProgram->BuildShadersFromFiles(
         shaderBasePath,
@@ -1510,6 +1562,17 @@ if (screenEdgeProgram->BuildShadersFromFiles(
 cout << "Successfully built the screen-space edge program." << endl;
 cout << "Successfully built the pipeline program." << endl;
 
+  inkDiffusionProgram.reset(new PipelineProgram());
+  if (inkDiffusionProgram->BuildShadersFromFiles(
+          shaderBasePath, "fullScreenVertex.glsl", "inkDiffusionFragment.glsl") != 0)
+  {
+    throw std::runtime_error("Failed to build the ink diffusion shaders.");
+  }
+  inkDiffusionProgram->Bind();
+  inkDiffusionProgram->SetUniformVariablei("paperTexture", 1);
+  inkDiffusionProgram->SetUniformVariablei("inkTexture", 2);
+  inkDiffusionProgram->SetUniformVariablei("boundarySteps", methodBBoundarySteps);
+
   // Bind the pipeline program that we just created. 
   // The purpose of binding a pipeline program is to activate the shaders that it contains, i.e.,
   // any object rendered from that point on, will use those shaders.
@@ -1519,11 +1582,15 @@ cout << "Successfully built the pipeline program." << endl;
   pipelineProgram->Bind();
 
   paperTexture = createPaperTexture(512, 580);
+  inkWashTexture = createInkWashTexture(512, 582);
   paperTexture->Bind(GL_TEXTURE1);
 
   // Tell the ink shader which texture unit contains the paper texture.
   pipelineProgram->SetUniformVariablei("paperTexture", 1);
+  pipelineProgram->SetUniformVariablei("inkWashTexture", 3);
   pipelineProgram->SetUniformVariablef("noiseScale", 1.0f);
+  gBufferProgram->Bind();
+  gBufferProgram->SetUniformVariablei("inkWashTexture", 3);
 
   // Restore texture unit 0 as the active unit before creating geometry.
   glActiveTexture(GL_TEXTURE0);
@@ -1541,11 +1608,7 @@ screenEdgeProgram->SetUniformVariablei(
     "gBufferTexture",
     2
 );
-
-screenEdgeProgram->SetUniformVariablei(
-    "paperTexture",
-    1
-);
+screenEdgeProgram->SetUniformVariablei("toneNoiseTexture", 3);
 
 screenEdgeProgram->SetUniformVariablef(
     "depthThreshold",
@@ -1575,6 +1638,11 @@ pipelineProgram->Bind();
         windowHeight
     )
   );
+  for (auto& target : methodBInkTargets)
+  {
+    target.reset(new RenderTarget(
+        windowWidth, windowHeight, RenderTarget::Kind::InkDensity));
+  }
 
   cout << "G-buffer framebuffer created: "
        << windowWidth << " x " << windowHeight << endl;

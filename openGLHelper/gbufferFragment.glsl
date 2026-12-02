@@ -2,8 +2,12 @@
 
 in vec3 surfaceNormal;
 in vec3 viewPosition;
+in vec3 objectPosition;
 
 out vec4 gBuffer;
+out float toneNoise;
+
+uniform sampler2D inkWashTexture;
 
 void main()
 {
@@ -24,4 +28,6 @@ void main()
     // RGB: encoded view-space normal
     // A:   linear view-space depth
     gBuffer = vec4(encodedNormal,linearDepth);
+    toneNoise = texture(inkWashTexture, objectPosition.xz * 0.31 +
+                        objectPosition.y * vec2(0.17, 0.21)).r;
 }

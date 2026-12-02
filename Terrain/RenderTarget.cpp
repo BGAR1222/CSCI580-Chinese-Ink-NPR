@@ -3,11 +3,13 @@
 #include <stdexcept>
 #include <string>
 
-RenderTarget::RenderTarget(int width, int height)
+RenderTarget::RenderTarget(int width, int height, Kind kind)
     : width(0),
       height(0),
+      kind(kind),
       framebuffer(0),
       colorTexture(0),
+      toneNoiseTexture(0),
       depthRenderbuffer(0)
 {
     Create(width, height);
@@ -44,86 +46,24 @@ void RenderTarget::Create(int newWidth, int newHeight)
     glGenFramebuffers(1, &framebuffer);
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
 
-    // Create one floating-point color texture.
-    //
-    // RGB stores the encoded view-space normal.
-    // Alpha stores linear view-space depth.
-    glGenTextures(1, &colorTexture);
-    glBindTexture(GL_TEXTURE_2D, colorTexture);
+    const bool isGBuffer = kind == Kind::GBuffer;
+    CreateColorAttachment(colorTexture, GL_COLOR_ATTACHMENT0,
+                          isGBuffer ? GL_RGBA16F : GL_RG16F, isGBuffer ? GL_RGBA : GL_RG);
+    if (isGBuffer)
+        CreateColorAttachment(toneNoiseTexture, GL_COLOR_ATTACHMENT1, GL_R16F, GL_RED);
 
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        GL_RGBA16F,
-        width,
-        height,
-        0,
-        GL_RGBA,
-        GL_FLOAT,
-        nullptr
-    );
+    if (isGBuffer)
+    {
+        glGenRenderbuffers(1, &depthRenderbuffer);
+        glBindRenderbuffer(GL_RENDERBUFFER, depthRenderbuffer);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
+        glFramebufferRenderbuffer(
+            GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthRenderbuffer
+        );
+    }
 
-    // Nearest filtering prevents the G-buffer values from being
-    // interpolated when they are sampled for edge detection.
-    glTexParameteri(
-        GL_TEXTURE_2D,
-        GL_TEXTURE_MIN_FILTER,
-        GL_NEAREST
-    );
-
-    glTexParameteri(
-        GL_TEXTURE_2D,
-        GL_TEXTURE_MAG_FILTER,
-        GL_NEAREST
-    );
-
-    glTexParameteri(
-        GL_TEXTURE_2D,
-        GL_TEXTURE_WRAP_S,
-        GL_CLAMP_TO_EDGE
-    );
-
-    glTexParameteri(
-        GL_TEXTURE_2D,
-        GL_TEXTURE_WRAP_T,
-        GL_CLAMP_TO_EDGE
-    );
-
-    glFramebufferTexture2D(
-        GL_FRAMEBUFFER,
-        GL_COLOR_ATTACHMENT0,
-        GL_TEXTURE_2D,
-        colorTexture,
-        0
-    );
-
-    // Create a depth buffer so the closest model surface is kept.
-    glGenRenderbuffers(1, &depthRenderbuffer);
-    glBindRenderbuffer(
-        GL_RENDERBUFFER,
-        depthRenderbuffer
-    );
-
-    glRenderbufferStorage(
-        GL_RENDERBUFFER,
-        GL_DEPTH_COMPONENT24,
-        width,
-        height
-    );
-
-    glFramebufferRenderbuffer(
-        GL_FRAMEBUFFER,
-        GL_DEPTH_ATTACHMENT,
-        GL_RENDERBUFFER,
-        depthRenderbuffer
-    );
-
-    const GLenum drawAttachment = GL_COLOR_ATTACHMENT0;
-
-    glDrawBuffers(
-        1,
-        &drawAttachment
-    );
+    const GLenum drawAttachments[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glDrawBuffers(isGBuffer ? 2 : 1, drawAttachments);
 
     const GLenum status =
         glCheckFramebufferStatus(GL_FRAMEBUFFER);
@@ -136,7 +76,7 @@ void RenderTarget::Create(int newWidth, int newHeight)
     if (status != GL_FRAMEBUFFER_COMPLETE)
     {
         const std::string message =
-            "G-buffer framebuffer is incomplete. Status: " +
+            "Framebuffer is incomplete. Status: " +
             std::to_string(
                 static_cast<unsigned int>(status)
             );
@@ -144,6 +84,21 @@ void RenderTarget::Create(int newWidth, int newHeight)
         Destroy();
         throw std::runtime_error(message);
     }
+}
+
+void RenderTarget::CreateColorAttachment(
+    GLuint& texture, GLenum attachment, GLint storage, GLenum format) const
+{
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, storage, width, height, 0, format, GL_FLOAT, nullptr);
+
+    // Geometry data and ink layers are sampled one pixel at a time.
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture, 0);
 }
 
 void RenderTarget::Destroy()
@@ -166,6 +121,12 @@ void RenderTarget::Destroy()
         );
 
         colorTexture = 0;
+    }
+
+    if (toneNoiseTexture != 0)
+    {
+        glDeleteTextures(1, &toneNoiseTexture);
+        toneNoiseTexture = 0;
     }
 
     if (framebuffer != 0)
@@ -214,6 +175,12 @@ void RenderTarget::BindDefault()
         GL_FRAMEBUFFER,
         0
     );
+}
+
+void RenderTarget::BindToneNoiseTexture(GLenum textureUnit) const
+{
+    glActiveTexture(textureUnit);
+    glBindTexture(GL_TEXTURE_2D, toneNoiseTexture);
 }
 
 GLuint RenderTarget::GetFramebuffer() const

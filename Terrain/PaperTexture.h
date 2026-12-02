@@ -10,4 +10,6 @@ std::unique_ptr<Texture> createPaperTexture(
     unsigned int seed = 580
 );
 
+std::unique_ptr<Texture> createInkWashTexture(int size, unsigned int seed);
+
 #endif

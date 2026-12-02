@@ -42,10 +42,11 @@ The following camera controls are provided by the starter code:
 - Shift + left mouse drag: Scale along the X and Y axes.
 - Shift + middle mouse drag: Scale along the Z axis.
 - X key: Save a screenshot.
-- P key: Toggle the paper, brush, and ink diffusion effects.
+- P key: Toggle paper texture, brush grain, and the ink-wash map in Method A, or visible paper grain in Method B.
 - A key: Show the final Li-inspired Method A rendering.
 - B key: Show the final screen-space Method B rendering.
 - 0-3 keys: Show Method A final, interior-ink, contour, and combined views.
+- L key: Toggle variable-width and broken OBJ strokes in Method A.
 - 4 key: Show the Method B object mask.
 - 5 key: Show the Method B object-mask edge.
 - 6 key: Show the Method B depth edge.
@@ -53,8 +54,36 @@ The following camera controls are provided by the starter code:
 - 8 key: Show the Method B combined edge map.
 - 9 key: Show the Method B encoded normal buffer.
 - D key: Show the Method B linear-depth buffer.
+- M key: Switch between continuous tones and five noise-modulated ink bands in Method B.
+- V key: Toggle screen-space ink diffusion in the final Method B view.
+- O / K keys: Decrease / increase Method A's wash strength or Method B's diffusion strength.
+- Minus / Plus keys: Decrease / increase Method B's main spread distance (1–6 pixels).
 - G key: Toggle the direct G-buffer normal preview.
 - Esc key: Exit the program.
+
+## Rendering methods
+
+Method A follows Li and Li [1]. It uses mesh silhouette edges for OBJ
+strokes. Depth, diffuse light, and dihedral angle control the base width.
+A difference of model-space sinusoids modulates the width, and strokes
+end where their width reaches zero. A procedural
+grayscale wash texture shapes the transitions between ink levels.
+The grayscale ladder follows Eq. (6), mapping stronger diffuse light to
+darker tones.
+
+Method B's optional five-tone mode perturbs the input light before
+quantization and smooths the transitions between ink levels, following
+Yan et al. [4].
+
+### Screen-space ink diffusion
+
+Method B stores the outlines and wash tones as ink density. Following Yan et
+al. [4], it grows attenuated ink one pixel per pass through four neighbors,
+then uses eight neighbors to estimate further absorption. The paper texture
+modulates attenuation and the minimum ink needed to spread. Two framebuffers
+alternate read and write roles, and a final pass composites the retained
+strokes and spread ink over the paper. The boundary step approximates ink
+uptake without subtracting ink from donors.
 
 ## Build and Run
 
@@ -73,9 +102,11 @@ To preview a local OBJ instead of procedural terrain, pass its path at launch.
 ```
 
 On Windows, run the following from the project root after building Debug / Win32.
+The program loads its shaders relative to the Terrain working directory.
 
 ```powershell
-& ".\Terrain\Bin\Debug\OpenGL Terrain.exe" --obj "C:\path\to\model.obj"
+Set-Location .\Terrain
+& ".\Bin\Debug\OpenGL Terrain.exe" --obj "..\Objects\sparrow.obj"
 ```
 
 The preview centers and scales the mesh to fit the camera. It uses the project's
@@ -91,5 +122,7 @@ OBJ file when running this command.
 [2] Dengeki Online, “350円で買える禅アクション『点睛（TENSEI）』インタビュー。水墨画風のデザイン、操作キャラが目になった経緯、エンドレスに遊べる中毒性の秘密を紹介,” July 11, 2024. Available: https://dengekionline.com/article/202407/8658.
 
 [3] Project Pegasus, TENSEI [Video game]. NEURON-AGE, 2024. Available: https://store.steampowered.com/app/2482150/TENSEI/
+
+[4] Yan, M., Wang, J., Shen, Y. et al. A non-photorealistic rendering method based on Chinese ink and wash painting style for 3D mountain models. Heritage Science 10, 186 (2022). https://doi.org/10.1186/s40494-022-00825-z
 
 

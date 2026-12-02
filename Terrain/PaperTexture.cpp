@@ -45,23 +45,13 @@ struct UploadState
         glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
     }
 };
-}
-
-std::unique_ptr<Texture> createPaperTexture(int size, unsigned int seed)
+template <typename Sample>
+std::unique_ptr<Texture> generateTexture(int size, Sample sample, bool tile = false)
 {
     GLint maxSize = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxSize);
     if (size <= 0 || size > maxSize)
         throw std::invalid_argument("Paper texture size exceeds the OpenGL limit.");
-
-    std::mt19937 generator(seed);
-    const auto randomValue = [&]() {
-        return static_cast<float>(generator() >> 8) / 16777216.0f;
-    };
-    std::vector<float> broad(8 * 8);
-    std::vector<float> fibers(64 * 8);
-    for (float& value : broad) value = randomValue();
-    for (float& value : fibers) value = randomValue();
 
     const std::size_t count = static_cast<std::size_t>(size) * size;
     std::vector<float> pixels(count);
@@ -71,11 +61,7 @@ std::unique_ptr<Texture> createPaperTexture(int size, unsigned int seed)
         {
             const float u = (x + 0.5f) / size;
             const float v = (y + 0.5f) / size;
-            const float cloud = sampleGrid(broad, 8, 8, u, v) - 0.5f;
-            const float fiber = sampleGrid(fibers, 64, 8, u, v) - 0.5f;
-            const float grain = randomValue() - 0.5f;
-            pixels[static_cast<std::size_t>(y) * size + x] =
-                0.5f + 0.12f * cloud + 0.06f * fiber + 0.025f * grain;
+            pixels[static_cast<std::size_t>(y) * size + x] = sample(u, v);
         }
     }
 
@@ -85,5 +71,56 @@ std::unique_ptr<Texture> createPaperTexture(int size, unsigned int seed)
 
     // Support odd widths without changing the caller's GL state.
     UploadState restore;
-    return std::unique_ptr<Texture>(new Texture(size, size, rows.data()));
+    std::unique_ptr<Texture> texture(new Texture(size, size, rows.data()));
+    if (tile)
+    {
+        glBindTexture(GL_TEXTURE_2D, texture->GetId());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    return texture;
+}
+
+float randomValue(std::mt19937& generator)
+{
+    return static_cast<float>(generator() >> 8) / 16777216.0f;
+}
+
+std::vector<float> randomGrid(std::mt19937& generator, int count)
+{
+    std::vector<float> grid(count);
+    for (float& value : grid)
+        value = randomValue(generator);
+    return grid;
+}
+}
+
+std::unique_ptr<Texture> createPaperTexture(int size, unsigned int seed)
+{
+    std::mt19937 generator(seed);
+    const auto broad = randomGrid(generator, 8 * 8);
+    const auto fibers = randomGrid(generator, 64 * 8);
+
+    return generateTexture(size, [&](float u, float v) {
+        const float cloud = sampleGrid(broad, 8, 8, u, v) - 0.5f;
+        const float grain = randomValue(generator) - 0.5f;
+        const float fiber = sampleGrid(fibers, 64, 8, u, v) - 0.5f;
+        return 0.5f + 0.12f * cloud + 0.06f * fiber + 0.025f * grain;
+    });
+}
+
+std::unique_ptr<Texture> createInkWashTexture(int size, unsigned int seed)
+{
+    std::mt19937 generator(seed);
+    const auto clouds = randomGrid(generator, 5 * 5);
+    const auto blooms = randomGrid(generator, 13 * 13);
+    const auto stipple = randomGrid(generator, 40 * 40);
+    return generateTexture(size, [&](float u, float v) {
+        const float base = sampleGrid(clouds, 5, 5, u, v);
+        const float detail = sampleGrid(blooms, 13, 13, u, v);
+        const float grain = sampleGrid(stipple, 40, 40, u, v);
+        return 0.56f * base + 0.32f * detail + 0.12f * grain;
+    }, true);
 }
