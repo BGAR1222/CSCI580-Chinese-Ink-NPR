@@ -160,6 +160,7 @@ float methodBDiffusionStrength = defaultMethodBDiffusionStrength;
 int methodBSpreadSteps = defaultMethodBSpreadSteps;
 bool methodBDiffusionEnabled = true;
 bool methodBBandingEnabled = true;
+bool methodBFreehand = true;
 
 constexpr float maxMethodALineWidth = 6.0f;
 float methodALineWidth = 2.0f;
@@ -672,6 +673,8 @@ void keyboardFunc(unsigned char key, int x, int y)
     case 'L':
         if (activeRenderMethod == 0)
             methodAFreehand = !methodAFreehand;
+        else
+            methodBFreehand = !methodBFreehand;
         break;
 
     case 'j':
@@ -764,6 +767,7 @@ void keyboardFunc(unsigned char key, int x, int y)
           methodBSpreadSteps = defaultMethodBSpreadSteps;
           methodBDiffusionEnabled = true;
           methodBBandingEnabled = true;
+          methodBFreehand = true;
       }
 
       cout << "Parameters reset." << endl;
@@ -906,6 +910,7 @@ void renderMethodBScreenPass()
       methodBDepthDisplayScale
   );
   screenEdgeProgram->SetUniformVariablei("bandingEnabled", methodBBandingEnabled);
+  screenEdgeProgram->SetUniformVariablei("freehandEdges", methodBFreehand);
 
   screenEdgeVao->Bind();
 
@@ -1157,6 +1162,7 @@ void renderParameterHUD()
       drawHUDText(20, 155,
           "Main Spread: " + std::to_string(methodBSpreadSteps) + " px [-/+]");
       drawHUDText(20, 175, methodBBandingEnabled ? "Tone: Five bands [M]" : "Tone: Continuous [M]");
+      drawHUDText(20, 195, methodBFreehand ? "Edges: Freehand [L]" : "Edges: Uniform [L]");
   }
 
   drawHUDText(20, 220, "[Z] Reset   [H] Hide HUD");

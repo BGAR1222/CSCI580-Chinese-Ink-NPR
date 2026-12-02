@@ -50,7 +50,7 @@ void RenderTarget::Create(int newWidth, int newHeight)
     CreateColorAttachment(colorTexture, GL_COLOR_ATTACHMENT0,
                           isGBuffer ? GL_RGBA16F : GL_RG16F, isGBuffer ? GL_RGBA : GL_RG);
     if (isGBuffer)
-        CreateColorAttachment(toneNoiseTexture, GL_COLOR_ATTACHMENT1, GL_R16F, GL_RED);
+        CreateColorAttachment(toneNoiseTexture, GL_COLOR_ATTACHMENT1, GL_RGBA16F, GL_RGBA);
 
     if (isGBuffer)
     {

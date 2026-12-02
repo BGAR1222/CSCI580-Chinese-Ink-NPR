@@ -12,6 +12,7 @@ uniform float normalThreshold;
 uniform float depthDisplayScale;
 uniform int edgeThickness;
 uniform bool bandingEnabled;
+uniform bool freehandEdges;
 
 out vec4 fragColor;
 
@@ -37,6 +38,8 @@ void main(){
     vec3 centerNormal = normalize(center.rgb * 2.0 - 1.0);
     float centerDepth = center.a;
     float centerMask = step(0.0001, centerDepth);
+    vec3 lightDirection = normalize(vec3(-0.5, 1.0, 0.4));
+    float diffuse = max(dot(centerNormal, lightDirection), 0.0);
 
     if (debugView == 1){
         fragColor = vec4(center.rgb, 1.0);
@@ -60,10 +63,23 @@ void main(){
     float depthEdge = 0.0;
     float normalEdge = 0.0;
 
+    // Match Method A's distance and lighting response. In Method B the
+    // radius of neighboring-pixel comparisons controls the visible width.
+    float widthScale = 1.0;
+    if (freehandEdges && centerMask > 0.5)
+    {
+        float depthScale = clamp(pow(8.0 / max(centerDepth, 0.1), 1.6), 0.55, 1.6);
+        float lightScale = mix(1.72, 0.48, smoothstep(0.08, 0.78, diffuse));
+        widthScale = clamp(depthScale * lightScale, 0.38, 2.2);
+    }
+    float effectiveRadius = clamp(float(edgeThickness) * widthScale, 0.0, 4.0);
+
     for (int radius = 1; radius <= 4; radius++)
     {
-        if (radius > edgeThickness)
+        if (float(radius) > ceil(effectiveRadius))
             break;
+
+        float radiusWeight = clamp(effectiveRadius - float(radius) + 1.0, 0.0, 1.0);
 
         for (int i = 0; i < 4; i++)
         {
@@ -78,7 +94,7 @@ void main(){
             // 1. Detect silhouette edges
             maskEdge = max(
                 maskEdge,
-                abs(centerMask - neighborMask)
+                abs(centerMask - neighborMask) * radiusWeight
             );
 
             // Only compare depth and normals within the object
@@ -91,7 +107,7 @@ void main(){
 
                 depthEdge = max(
                     depthEdge,
-                    smoothstep(
+                    radiusWeight * smoothstep(
                         depthThreshold,
                         depthThreshold * 2.0,
                         depthDifference
@@ -110,7 +126,7 @@ void main(){
 
                 normalEdge = max(
                     normalEdge,
-                    smoothstep(
+                    radiusWeight * smoothstep(
                         normalThreshold,
                         normalThreshold * 2.0,
                         normalDifference
@@ -148,8 +164,18 @@ void main(){
         return;
     }
 
-    vec3 lightDirection = normalize(vec3(-0.5, 1.0, 0.4));
-    float diffuse = max(dot(centerNormal, lightDirection), 0.0);
+    if (freehandEdges)
+    {
+        // Draw from the object side of the silhouette so local gaps are not
+        // filled by neighboring background pixels. The model-space phase
+        // keeps the stroke pattern stable while the view moves.
+        vec3 modelPosition = texture(toneNoiseTexture, screenUV).gba;
+        float phase = dot(modelPosition, vec3(6.0, 3.2, 5.0))
+                    + 1.1 * sin(dot(modelPosition, vec3(1.4, -1.8, 1.2)));
+        float phaseShift = mix(0.22, 2.3, smoothstep(0.25, 0.85, diffuse));
+        float strokeFactor = 0.95 + 0.58 * (sin(phase) - sin(phase + phaseShift));
+        combinedEdge *= centerMask * clamp(strokeFactor, 0.0, 1.0);
+    }
 
     float ink = bandingEnabled ? bandedInk(diffuse, texture(toneNoiseTexture, screenUV).r)
         : (0.08 + 0.62 * (1.0 - smoothstep(0.15, 0.90, diffuse)));

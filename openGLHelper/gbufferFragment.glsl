@@ -5,7 +5,7 @@ in vec3 viewPosition;
 in vec3 objectPosition;
 
 out vec4 gBuffer;
-out float toneNoise;
+out vec4 toneNoise;
 
 uniform sampler2D inkWashTexture;
 
@@ -28,6 +28,9 @@ void main()
     // RGB: encoded view-space normal
     // A:   linear view-space depth
     gBuffer = vec4(encodedNormal,linearDepth);
-    toneNoise = texture(inkWashTexture, objectPosition.xz * 0.31 +
-                        objectPosition.y * vec2(0.17, 0.21)).r;
+    float noise = texture(inkWashTexture, objectPosition.xz * 0.31 +
+                          objectPosition.y * vec2(0.17, 0.21)).r;
+    // Keep model-space position with the tone noise so screen-space strokes
+    // stay attached to the surface when the camera moves.
+    toneNoise = vec4(noise, objectPosition);
 }
