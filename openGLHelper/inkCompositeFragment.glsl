@@ -17,6 +17,7 @@ uniform float diffusionStrength;
 uniform float noiseScale;
 
 uniform bool useMeshContour;
+uniform bool usePaperGrayMapping;
 
 uniform int changeView; // 0 = final, 1 = interior ink, 2 = contour, 3 = combined
 
@@ -120,10 +121,12 @@ float texturedGray(float diffuse)
 {
     float wash = texture(inkWashTexture, terrainUV * 1.6).r * 2.0 - 1.0;
     float strength = diffusionStrength;
-    float lightRamp = washTransition(diffuse, 0.025, 0.275, wash, strength);
+    float lowStrength = strength * (usePaperGrayMapping ? 1.0 : 0.65);
+    float highStrength = strength * (usePaperGrayMapping ? 0.65 : 1.0);
+    float lowRamp = washTransition(diffuse, 0.025, 0.275, wash, lowStrength);
     float midRamp = washTransition(diffuse, 0.400, 0.500, wash, strength);
-    float darkRamp = washTransition(diffuse, 0.625, 0.725, wash, strength * 0.65);
-    return 1.0 - 0.3 * lightRamp - 0.4 * midRamp - 0.2 * darkRamp;
+    float highRamp = washTransition(diffuse, 0.625, 0.725, wash, highStrength);
+    return 1.0 - 0.3 * lowRamp - 0.4 * midRamp - 0.2 * highRamp;
 }
 
 // Line thickness
@@ -173,8 +176,9 @@ void main()
 
   // Interior grayscale
   float diffuse = max(dot(normal, lightDir), 0.0);
-  float interiorLight = changeView == 0 && diffusionStrength > 0.0
+  float paperGray = changeView == 0 && diffusionStrength > 0.0
       ? texturedGray(diffuse) : diffuseGray(diffuse);
+  float interiorLight = usePaperGrayMapping ? paperGray : 1.0 - paperGray;
 
   // Freehand contour, from 0 (no line) to 1 (solid ink)
   //float contourMask = freehandContour(normal, viewDir, diffuse);

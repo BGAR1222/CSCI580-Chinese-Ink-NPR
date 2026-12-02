@@ -148,6 +148,7 @@ float methodAPaperStrength = 1.0f;
 float methodABrushStrength = 0.35f;
 float methodADiffusionStrength = 0.5f;
 bool methodAFreehand = true;
+bool methodAPaperGrayMapping = false;
 
 float methodBDepthThreshold = 0.02f;
 float methodBNormalThreshold = 0.15f;
@@ -672,6 +673,12 @@ void keyboardFunc(unsigned char key, int x, int y)
             methodAFreehand = !methodAFreehand;
         break;
 
+    case 'j':
+    case 'J':
+        if (activeRenderMethod == 0)
+            methodAPaperGrayMapping = !methodAPaperGrayMapping;
+        break;
+
     case 'm':
     case 'M':
         if (activeRenderMethod == 1)
@@ -746,6 +753,7 @@ void keyboardFunc(unsigned char key, int x, int y)
           methodADiffusionStrength = 0.5f;
           methodALineWidth = 1.0f;
           methodAFreehand = true;
+          methodAPaperGrayMapping = false;
       }
       else{
           methodBDepthThreshold = 0.02f;
@@ -1120,8 +1128,9 @@ void renderParameterHUD()
 
       drawHUDText(20, 135, paperEffects ?
           "Paper Effects: ON [P]" : "Paper Effects: OFF [P]");
+      drawHUDText(20, 175, methodAPaperGrayMapping ? "Tones: Paper mapping [J]" : "Tones: Standard [J]");
       if (viewingObj)
-          drawHUDText(20, 175, methodAFreehand ? "Contour: Freehand [L]" : "Contour: Uniform [L]");
+          drawHUDText(20, 195, methodAFreehand ? "Contour: Freehand [L]" : "Contour: Uniform [L]");
   }
   else{
       drawHUDText(
@@ -1149,7 +1158,7 @@ void renderParameterHUD()
       drawHUDText(20, 175, methodBBandingEnabled ? "Tone: Five bands [M]" : "Tone: Continuous [M]");
   }
 
-  drawHUDText(20, 200, "[Z] Reset   [H] Hide HUD");
+  drawHUDText(20, 220, "[Z] Reset   [H] Hide HUD");
 
     // Restore matrices.
     glPopMatrix();
@@ -1381,6 +1390,7 @@ void displayFunc()
     glUniform2f(pipelineProgram->GetUniformVariableHandle("viewportSize"),
                 static_cast<float>(windowWidth), static_cast<float>(windowHeight));
     pipelineProgram->SetUniformVariablei("changeView", methodAChangeView);
+    pipelineProgram->SetUniformVariablei("usePaperGrayMapping", methodAPaperGrayMapping);
     pipelineProgram->SetUniformVariablef("paperStrength", paperEffects ? methodAPaperStrength : 0.0f);
     pipelineProgram->SetUniformVariablef("brushStrength", paperEffects ? methodABrushStrength : 0.0f);
     pipelineProgram->SetUniformVariablef(

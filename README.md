@@ -47,6 +47,7 @@ The following camera controls are provided by the starter code:
 - B key: Show the final screen-space Method B rendering.
 - 0-3 keys: Show Method A final, interior-ink, contour, and combined views.
 - L key: Toggle variable-width and broken OBJ strokes in Method A.
+- J key: Toggle Li and Li's grayscale mapping in Method A. Standard lighting is the default.
 - 4 key: Show the Method B object mask.
 - 5 key: Show the Method B object-mask edge.
 - 6 key: Show the Method B depth edge.
@@ -68,8 +69,9 @@ strokes. Depth, diffuse light, and dihedral angle control the base width.
 A difference of model-space sinusoids modulates the width, and strokes
 end where their width reaches zero. A procedural
 grayscale wash texture shapes the transitions between ink levels.
-The grayscale ladder follows Eq. (6), mapping stronger diffuse light to
-darker tones.
+Method A darkens areas away from the light by default. Press J to use the
+grayscale mapping of Eq. (6), which maps stronger diffuse light to darker
+tones.
 
 Method B's optional five-tone mode perturbs the input light before
 quantization and smooths the transitions between ink levels, following
