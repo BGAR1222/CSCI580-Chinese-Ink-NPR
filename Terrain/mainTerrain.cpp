@@ -128,6 +128,7 @@ int activeRenderMethod = 0;
 // 6 = normal edge
 // 7 = combined edge
 int methodBDebugView = 0;
+bool methodBEnhancement = true;
 
 float methodAPaperStrength = 1.0f;
 float methodABrushStrength = 0.35f;
@@ -509,6 +510,27 @@ void keyboardFunc(unsigned char key, int x, int y)
       cout << "Rendering Method B: screen-space ink rendering" << endl;
     break;
 
+    case 'j':
+    case 'J':
+      methodBEnhancement = !methodBEnhancement;
+      cout << "Method B brush and inkify: "
+           << (methodBEnhancement ? "on" : "off") << endl;
+    break;
+
+    case 'v':
+    case 'V':
+      activeRenderMethod = 1;
+      methodBDebugView = 8;
+      cout << "Method B: triplanar brush preview" << endl;
+    break;
+
+    case 'c':
+    case 'C':
+      activeRenderMethod = 1;
+      methodBDebugView = 9;
+      cout << "Method B: inkify contribution preview" << endl;
+    break;
+
     case '0':
       activeRenderMethod = 0;
       methodAChangeView = 0;
@@ -822,6 +844,7 @@ void renderMethodBScreenPass()
   // the RGBA16F G-buffer (RGB normal, A linear view-space depth).
   paperTexture->Bind(GL_TEXTURE1);
   gBufferTarget->BindColorTexture(GL_TEXTURE2);
+  gBufferTarget->BindPositionTexture(GL_TEXTURE3);
 
   screenEdgeProgram->SetUniformVariablei(
       "gBufferTexture",
@@ -832,6 +855,8 @@ void renderMethodBScreenPass()
       "paperTexture",
       1
   );
+  screenEdgeProgram->SetUniformVariablei("positionTexture", 3);
+  screenEdgeProgram->SetUniformVariablei("enhanceInk", methodBEnhancement ? 1 : 0);
 
   glUniform2f(
       screenEdgeProgram->GetUniformVariableHandle(
@@ -1075,6 +1100,8 @@ void renderParameterHUD()
           std::to_string(methodBEdgeThickness) +
           " [[/]]"
       );
+      drawHUDText(20, 140, methodBEnhancement ?
+          "Brush + Inkify: ON [J]" : "Brush + Inkify: OFF [J]");
   }
 
   drawHUDText(20, 190, "[Z] Reset Parameters");

@@ -20,6 +20,7 @@ public:
 
     // Bind its color texture so another shader can sample it.
     void BindColorTexture(GLenum textureUnit) const;
+    void BindPositionTexture(GLenum textureUnit) const;
 
     // Return drawing to the normal application window.
     static void BindDefault();
@@ -39,6 +40,7 @@ private:
 
     GLuint framebuffer;
     GLuint colorTexture;
+    GLuint positionTexture;
     GLuint depthRenderbuffer;
 };
 

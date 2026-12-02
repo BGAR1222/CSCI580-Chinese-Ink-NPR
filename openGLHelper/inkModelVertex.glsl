@@ -7,6 +7,7 @@ in vec2 modelUV;
 out vec3 surfaceNormal;
 out vec3 viewPosition;
 out vec2 terrainUV;
+out vec3 objectPosition;
 
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
@@ -17,5 +18,6 @@ void main()
     viewPosition = viewVertex.xyz;
     surfaceNormal = normalize(transpose(inverse(mat3(modelViewMatrix))) * normal);
     terrainUV = modelUV;
+    objectPosition = position;
     gl_Position = projectionMatrix * viewVertex;
 }

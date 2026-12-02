@@ -1,9 +1,12 @@
 #version 150
+#extension GL_ARB_explicit_attrib_location : require
 
 in vec3 surfaceNormal;
 in vec3 viewPosition;
+in vec3 objectPosition;
 
-out vec4 gBuffer;
+layout(location = 0) out vec4 gBuffer;
+layout(location = 1) out vec4 positionBuffer;
 
 void main()
 {
@@ -24,4 +27,5 @@ void main()
     // RGB: encoded view-space normal
     // A:   linear view-space depth
     gBuffer = vec4(encodedNormal,linearDepth);
+    positionBuffer = vec4(objectPosition, 1.0);
 }

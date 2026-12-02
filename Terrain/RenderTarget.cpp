@@ -8,6 +8,7 @@ RenderTarget::RenderTarget(int width, int height)
       height(0),
       framebuffer(0),
       colorTexture(0),
+      positionTexture(0),
       depthRenderbuffer(0)
 {
     Create(width, height);
@@ -97,6 +98,18 @@ void RenderTarget::Create(int newWidth, int newHeight)
         0
     );
 
+    // Object-space position stays fixed to the mesh as the camera moves.
+    glGenTextures(1, &positionTexture);
+    glBindTexture(GL_TEXTURE_2D, positionTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, width, height,
+                 0, GL_RGBA, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1,
+                           GL_TEXTURE_2D, positionTexture, 0);
+
     // Create a depth buffer so the closest model surface is kept.
     glGenRenderbuffers(1, &depthRenderbuffer);
     glBindRenderbuffer(
@@ -118,11 +131,11 @@ void RenderTarget::Create(int newWidth, int newHeight)
         depthRenderbuffer
     );
 
-    const GLenum drawAttachment = GL_COLOR_ATTACHMENT0;
+    const GLenum drawAttachments[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
 
     glDrawBuffers(
-        1,
-        &drawAttachment
+        2,
+        drawAttachments
     );
 
     const GLenum status =
@@ -148,6 +161,11 @@ void RenderTarget::Create(int newWidth, int newHeight)
 
 void RenderTarget::Destroy()
 {
+    if (positionTexture != 0)
+    {
+        glDeleteTextures(1, &positionTexture);
+        positionTexture = 0;
+    }
     if (depthRenderbuffer != 0)
     {
         glDeleteRenderbuffers(
@@ -206,6 +224,12 @@ void RenderTarget::BindColorTexture(
         GL_TEXTURE_2D,
         colorTexture
     );
+}
+
+void RenderTarget::BindPositionTexture(GLenum textureUnit) const
+{
+    glActiveTexture(textureUnit);
+    glBindTexture(GL_TEXTURE_2D, positionTexture);
 }
 
 void RenderTarget::BindDefault()
