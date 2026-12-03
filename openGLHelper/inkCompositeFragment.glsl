@@ -111,10 +111,10 @@ float diffuseGray(float dif)
 
 float washTransition(float diffuse, float start, float end, float wash, float strength)
 {
-    float t = (diffuse - start) / (end - start);
-    float hand = 4.0 * clamp(t, 0.0, 1.0) * (1.0 - clamp(t, 0.0, 1.0));
-    float shifted = t + strength * (0.36 * wash + 0.16 * (0.5 - t)) * hand;
-    return mix(clamp(t, 0.0, 1.0), smoothstep(0.0, 1.0, shifted), strength);
+    float t = clamp((diffuse - start) / (end - start), 0.0, 1.0);
+    // Warp the transition while keeping its endpoints fixed.
+    float warped = pow(t, exp2(-3.0 * wash));
+    return mix(t, smoothstep(0.0, 1.0, warped), strength);
 }
 
 float texturedGray(float diffuse)
@@ -178,7 +178,7 @@ void main()
   float diffuse = max(dot(normal, lightDir), 0.0);
   float paperGray = changeView == 0 && diffusionStrength > 0.0
       ? texturedGray(diffuse) : diffuseGray(diffuse);
-  float interiorLight = usePaperGrayMapping ? paperGray : 1.0 - paperGray;
+  float interiorLight = usePaperGrayMapping ? paperGray : 1.0 - 0.80 * paperGray;
 
   // Freehand contour, from 0 (no line) to 1 (solid ink)
   //float contourMask = freehandContour(normal, viewDir, diffuse);

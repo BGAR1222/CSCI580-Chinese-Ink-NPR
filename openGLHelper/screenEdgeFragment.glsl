@@ -92,10 +92,7 @@ void main(){
             float neighborMask = step(0.0001, neighborDepth);
 
             // 1. Detect silhouette edges
-            maskEdge = max(
-                maskEdge,
-                abs(centerMask - neighborMask) * radiusWeight
-            );
+            maskEdge = max(maskEdge, abs(centerMask - neighborMask) * radiusWeight);
 
             // Only compare depth and normals within the object
             if (centerMask > 0.5 && neighborMask > 0.5)
@@ -113,6 +110,8 @@ void main(){
                         depthDifference
                     )
                 );
+                
+                
 
                 // 3. Detect normal discontinuities
                 vec3 neighborNormal =

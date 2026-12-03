@@ -43,6 +43,7 @@ The following camera controls are provided by the starter code:
 - Shift + middle mouse drag: Scale along the Z axis.
 - X key: Save a screenshot.
 - P key: Toggle paper texture, brush grain, and the ink-wash map in Method A, or visible paper grain in Method B.
+- T / Y keys: Decrease / increase Method A's paper texture contrast from 0 to 3 in the final view.
 - A key: Show the final Li-inspired Method A rendering.
 - B key: Show the final screen-space Method B rendering.
 - 0-3 keys: Show Method A final, interior-ink, contour, and combined views.

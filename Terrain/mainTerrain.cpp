@@ -632,7 +632,7 @@ void keyboardFunc(unsigned char key, int x, int y)
     case 'y':
     case 'Y':
         methodAPaperStrength = std::min(
-            2.0f, methodAPaperStrength + 0.1f
+            3.0f, methodAPaperStrength + 0.1f
         );
         break;
 
