@@ -118,8 +118,9 @@ OBJ file when running this command.
 
 ## Submission Media (In Progress)
 `FinalPresentation.mp4`: An OBS-recorded video showing the completed NPR effects from different camera views.
-Online Demo Preview：https://drive.google.com/file/d/1z5bEVnZEdi-tOhbQgKfNxHliSvH8rnT_/view?usp=sharing
-BGM: 花轻舞 - Soulloom苏洛牧
+
+- Online Demo Preview：https://drive.google.com/file/d/1z5bEVnZEdi-tOhbQgKfNxHliSvH8rnT_/view?usp=sharing
+- BGM: 花轻舞 - Soulloom苏洛牧
 
 ## Relevant Sources
 [1] F. Li and S. Li, “Real-time Rendering of 3D Animal Models in Chinese Ink Painting Style,” 2020 International Conference on Culture-oriented Science & Technology (ICCST), Beijing, China, 2020, pp. 284–287. https://doi.org/10.1109/ICCST50977.2020.00061
