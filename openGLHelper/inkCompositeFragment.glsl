@@ -6,7 +6,6 @@ in vec2 terrainUV;
 
 out vec4 c;
 
-uniform sampler2D noiseTexture;
 uniform sampler2D paperTexture;
 uniform sampler2D inkWashTexture;
 uniform vec2 viewportSize;
@@ -112,19 +111,19 @@ float diffuseGray(float dif)
 float washTransition(float diffuse, float start, float end, float wash, float strength)
 {
     float t = (diffuse - start) / (end - start);
-    float hand = 4.0 * clamp(t, 0.0, 1.0) * (1.0 - clamp(t, 0.0, 1.0));
-    float shifted = t + strength * (0.36 * wash + 0.16 * (0.5 - t)) * hand;
+    float transitionWeight = 4.0 * clamp(t, 0.0, 1.0) * (1.0 - clamp(t, 0.0, 1.0));
+    float shifted = t + strength * (0.36 * wash + 0.16 * (0.5 - t)) * transitionWeight;
     return mix(clamp(t, 0.0, 1.0), smoothstep(0.0, 1.0, shifted), strength);
 }
 
 float texturedGray(float diffuse)
 {
     float wash = texture(inkWashTexture, terrainUV * 1.6).r * 2.0 - 1.0;
-    float strength = diffusionStrength;
-    float lowStrength = strength * (usePaperGrayMapping ? 1.0 : 0.65);
-    float highStrength = strength * (usePaperGrayMapping ? 0.65 : 1.0);
+    float washStrength = diffusionStrength;
+    float lowStrength = washStrength * (usePaperGrayMapping ? 1.0 : 0.65);
+    float highStrength = washStrength * (usePaperGrayMapping ? 0.65 : 1.0);
     float lowRamp = washTransition(diffuse, 0.025, 0.275, wash, lowStrength);
-    float midRamp = washTransition(diffuse, 0.400, 0.500, wash, strength);
+    float midRamp = washTransition(diffuse, 0.400, 0.500, wash, washStrength);
     float highRamp = washTransition(diffuse, 0.625, 0.725, wash, highStrength);
     return 1.0 - 0.3 * lowRamp - 0.4 * midRamp - 0.2 * highRamp;
 }
@@ -181,7 +180,7 @@ void main()
   float interiorLight = usePaperGrayMapping ? paperGray : 1.0 - paperGray;
 
   // Freehand contour, from 0 (no line) to 1 (solid ink)
-  //float contourMask = freehandContour(normal, viewDir, diffuse);
+
   float contourMask;
 
   if (useMeshContour){

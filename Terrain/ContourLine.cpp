@@ -59,8 +59,13 @@ ContourLineMesh buildContourLineMesh(const std::vector<float>& positions,
             const auto entry =
                 edgeLookup.emplace(key, mesh.edges.size());
 
-            if (entry.second)
-                mesh.edges.push_back({a, b, {}});
+            if (entry.second){
+                ContourLineEdge edge{};
+                edge.a = a;
+                edge.b = b;
+
+                mesh.edges.push_back(edge);
+            }
 
             mesh.edges[entry.first->second].faces.push_back(i / 3);
         }
