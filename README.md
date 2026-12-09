@@ -1,4 +1,4 @@
-# CSCI 580 Chinses Ink NPR
+# CSCI 580 Real-time Chinses Ink NPR (Compare & Contrast)
 Team Members: 
 - Allan Tsai awtsai@usc.edu
 - Nathan Liu liunatha@usc.edu
@@ -7,10 +7,6 @@ Team Members:
 
 ## Overview (Proposal)
 Our project aims to make a real-time non-photorealistic rendering that transforms 3D scenes/objects into the visual style of traditional Chinese ink and wash paintings. The project involves 3D transformations, rasterization, lighting, texture mapping, depth testing, and programmable shaders. We will use custom GPU shaders to create these specific effects, apply the knowledge from Lecture 6 to generate ink-wash color gradients by modifying Phong diffuse lighting and Lecture 8 to add noise for creating brushstrokes and rice paper textures. We will also build on techniques from the OpenGL Terrain assignment, including model transformations, surface-normal calculations, lighting, procedural noise, and interactive camera controls. The new topics we need to learn include non-photorealistic rendering, view-dependent contour-line detection, irregular ink-tone generation, and simple screen-space ink diffusion. Our primary technical references would be from Li and Li [1] that focus on animal models, utilizes controllable contour lines, quantized diffuse shading, noise mapping, and paper texture compositing. Our visual style is inspired by the game TENSEI [3]. According to an interview with its development team, the game’s environmental assets were modeled, then covered with hand-painted ink-wash textures, and then rendered with Unity Shader Graph[2]. In contrast, our project will focus on generating the ink-wash appearance procedurally in real time from 3D geometry, surface normals, lighting, textures, and the camera’s viewing direction using custom OpenGL/GLSL shaders. The final program will allow users to move the camera, adjust various ink-wash rendering parameters, and switch between traditional Phong rendering and Chinese ink-wash style rendering.
-
-Currently in progress (11/14)
-<img width="1292" height="756" alt="image" src="https://github.com/user-attachments/assets/81e48ae2-47c1-433b-a70a-28274f13d7a2" />
-
 
 
 ## Extra Features (In Progress)
@@ -47,7 +43,7 @@ The following camera controls are provided by the starter code:
 - B key: Show the final screen-space Method B rendering.
 - 0-3 keys: Show Method A final, interior-ink, contour, and combined views.
 - L key: Toggle variable-width and broken OBJ strokes in Method A.
-- Left / right bracket keys: Decrease / increase Method A's base line width (0.1–6 px for OBJ contours) or Method B's edge thickness.
+- , and . keys: Decrease / increase Method A's base line width (0.1–6 px for OBJ contours) or Method B's edge thickness.
 - J key: Toggle Li and Li's grayscale mapping in Method A. Standard lighting is the default.
 - 4 key: Show the Method B object mask.
 - 5 key: Show the Method B object-mask edge.
@@ -116,7 +112,7 @@ The preview centers and scales the mesh to fit the camera. It uses the project's
 ink shader for shading and accepts OBJ geometry, normals, and UVs. Provide a local
 OBJ file when running this command.
 
-## Submission Media (In Progress)
+## Submission Media
 `FinalPresentation.mp4`: An OBS-recorded video showing the completed NPR effects from different camera views.
 
 - Online Demo Preview：https://drive.google.com/file/d/1z5bEVnZEdi-tOhbQgKfNxHliSvH8rnT_/view?usp=sharing
