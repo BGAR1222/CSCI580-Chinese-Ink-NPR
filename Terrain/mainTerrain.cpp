@@ -457,9 +457,6 @@ void keyboardFunc(unsigned char key, int x, int y)
     break;
 
     // GUI
-    //Depth Threshold
-
-    //Paper Strength
     case 't':
     case 'T':
         methodAPaperStrength = std::max(
@@ -474,7 +471,6 @@ void keyboardFunc(unsigned char key, int x, int y)
         );
         break;
 
-    //Brush Strength
     case 'u':
     case 'U':
         methodABrushStrength = std::max(
@@ -558,7 +554,6 @@ void keyboardFunc(unsigned char key, int x, int y)
              << methodBDepthThreshold << endl;
         break;
     
-    //Normal threshold
     case 'e':
     case 'E':
         methodBNormalThreshold = std::max(
@@ -569,7 +564,6 @@ void keyboardFunc(unsigned char key, int x, int y)
              << methodBNormalThreshold << endl;
         break;
 
-    // Increase Normal Threshold
     case 'r':
     case 'R':
         methodBNormalThreshold = std::min(
@@ -580,7 +574,6 @@ void keyboardFunc(unsigned char key, int x, int y)
              << methodBNormalThreshold << endl;
         break;
 
-    //HUD
     case 'h':
     case 'H':
         showParameterHUD = !showParameterHUD;
