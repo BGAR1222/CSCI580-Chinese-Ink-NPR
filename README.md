@@ -1,4 +1,4 @@
-# CSCI 580 Real-time Chinses Ink NPR (Compare & Contrast)
+# CSCI 580 Real-time Chinese Ink NPR (Compare & Contrast)
 Team Members: 
 - Allan Tsai awtsai@usc.edu
 - Nathan Liu liunatha@usc.edu
@@ -99,9 +99,9 @@ make
 ```
 
 To preview the render results with a local OBJ, pass its path at launch.
-
+example:
 ```sh
-./hw1 --obj "/path/to/model.obj"
+./hw1 --obj ../Objects/lotus_lowpoly.obj
 ```
 
 On Windows, run the following from the project root after building Debug / Win32.
