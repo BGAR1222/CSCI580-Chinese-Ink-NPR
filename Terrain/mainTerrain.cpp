@@ -613,7 +613,7 @@ void keyboardFunc(unsigned char key, int x, int y)
       cout << "Parameters reset." << endl;
       break;
 
-    case ',':
+    case '[':
       if (activeRenderMethod == 0)
       {
           methodALineWidth = std::max(
@@ -630,7 +630,7 @@ void keyboardFunc(unsigned char key, int x, int y)
       }
       break;
 
-    case '.':
+    case ']':
       if (activeRenderMethod == 0)
       {
           methodALineWidth = std::min(
@@ -963,7 +963,7 @@ void renderParameterHUD()
 
       drawHUDText(
           20, 155,
-          "Line Width: " + lineText.str() + " [,/.]"
+          "Line Width: " + lineText.str() + " [ [ / ] ]"
       );
 
       drawHUDText(20, 135, paperEffects ?
@@ -986,7 +986,7 @@ void renderParameterHUD()
           20, 115,
           "Edge Thickness: " +
           std::to_string(methodBEdgeThickness) +
-          " [[/]]"
+          " [ [ / ] ]"
       );
       std::ostringstream diffusionText;
       diffusionText << std::fixed << std::setprecision(2) << methodBDiffusionStrength;
