@@ -1,3 +1,11 @@
+/*
+AI usage: The initial implementation of this RenderTarget class was
+generated with OpenAI ChatGPT. It creates and manages the framebuffer,
+color textures, and depth renderbuffer used by Method B, including the
+two textures that alternate during ink diffusion. The code was integrated
+into the project and tested with the lotus model.
+*/
+
 #include "RenderTarget.h"
 
 #include <stdexcept>

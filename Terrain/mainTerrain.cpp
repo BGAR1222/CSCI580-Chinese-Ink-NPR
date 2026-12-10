@@ -10,6 +10,13 @@
   - displayFunc(): renders each frame using Method A or Method B.
 */
 
+/*
+AI usage: OpenAI ChatGPT was used to generate and revise parts of the
+Method B integration in this file, including framebuffer setup, render-pass
+sequencing, and shader texture and uniform bindings. The resulting code
+was integrated into the project and tested with the lotus model.
+*/
+
 #include "openGLHeader.h"
 #include "glutHeader.h"
 #include "openGLMatrix.h"
