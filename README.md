@@ -13,6 +13,7 @@ Inspired by the visual style of TENSEI [2, 3], our project uses OpenGL and GLSL 
 - **Method B** detects edges from the screen-space object mask, depth, and normals. It combines these edges with ink tones and uses multiple passes to simulate ink spreading before compositing the result over textured paper.
 
 Users can manipulate the model, adjust rendering parameters in real time, switch between the two methods to compare intermediate rendering results.
+<img width="1241" height="692" alt="image" src="https://github.com/user-attachments/assets/bf0de37d-6a03-471d-8788-eaed9180a701" />
 
 
 ## Expected Code and Middleware
