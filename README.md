@@ -43,7 +43,7 @@ The following camera controls are provided by the starter code:
 - B key: Show the final screen-space Method B rendering.
 - 0-3 keys: Show Method A final, interior-ink, contour, and combined views.
 - L key: Toggle variable-width and broken OBJ strokes in Method A.
-- , and . keys: Decrease / increase Method A's base line width (0.1–6 px for OBJ contours) or Method B's edge thickness.
+- '[' and ']' keys: Decrease / increase Method A's base line width (0.1–6 px for OBJ contours) or Method B's edge thickness.
 - J key: Toggle Li and Li's grayscale mapping in Method A. Standard lighting is the default.
 - 4 key: Show the Method B object mask.
 - 5 key: Show the Method B object-mask edge.
@@ -91,7 +91,6 @@ On Ubuntu or WSL, open a terminal in the project root folder (`CSCI580-Chinese-I
 ```
 cd Terrain
 make
-./hw1
 ```
 
 To preview a local OBJ instead of procedural terrain, pass its path at launch.
@@ -105,7 +104,7 @@ The program loads its shaders relative to the Terrain working directory.
 
 ```powershell
 Set-Location .\Terrain
-& ".\Bin\Debug\OpenGL Terrain.exe" --obj "..\Objects\sparrow.obj"
+& ".\Bin\Debug\OpenGL Terrain.exe" --obj "..\Objects\model.obj"
 ```
 
 The preview centers and scales the mesh to fit the camera. It uses the project's
@@ -117,6 +116,9 @@ OBJ file when running this command.
 
 - Online Demo Preview：https://drive.google.com/file/d/1z5bEVnZEdi-tOhbQgKfNxHliSvH8rnT_/view?usp=sharing
 - BGM: 花轻舞 - Soulloom苏洛牧
+
+## Presentation Slides
+- Online Preview：https://docs.google.com/presentation/d/10-PUjPINI6jlf_NGdeGtvXvhc2bnBQDAxh42fjuuTO8/edit?usp=sharing
 
 ## Relevant Sources
 [1] F. Li and S. Li, “Real-time Rendering of 3D Animal Models in Chinese Ink Painting Style,” 2020 International Conference on Culture-oriented Science & Technology (ICCST), Beijing, China, 2020, pp. 284–287. https://doi.org/10.1109/ICCST50977.2020.00061
