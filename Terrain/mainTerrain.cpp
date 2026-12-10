@@ -1,15 +1,13 @@
 ﻿/*
-  Using start code from Terrain homework to initate the scence, but we delete terrain related functions.
-  Credits:
+  CSCI 580 Final Project: Real-Time Chinese Ink Rendering
+  
+  Adapted from:
   CSCI 580 Computer Graphics, Computer Science, USC
   Procedural Generation Assignment Starter Code
   Carter Slocum, PhD. + origional pipeline code by Jernej Barbic, PhD.
 
-  Used works:
-  - initScene(): called once at the beginning of the program, to initialize the scene
-	you need to implement the procedural terrain mesh generation and call the noise texture generation in this function.
-  - displayFunc(): called every time the scene needs to be rendered.
-    If any per-frame information needs to be updated (passing camera position to the shader), here is the best place.
+  - initScene(): sets up the shaders, textures, and OBJ geometry.
+  - displayFunc(): renders each frame using Method A or Method B.
 */
 
 #include "openGLHeader.h"
