@@ -19,7 +19,7 @@ out vec4 fragColor;
 float gaussianStep(float value, float threshold, float sigma)
 {
     float z = clamp((value - threshold) / sigma, -8.0, 8.0);
-    // Logistic approximation of a Gaussian-smoothed step.
+
     return 1.0 / (1.0 + exp(-1.702 * z));
 }
 
@@ -41,6 +41,7 @@ void main(){
     vec3 lightDirection = normalize(vec3(-0.5, 1.0, 0.4));
     float diffuse = max(dot(centerNormal, lightDirection), 0.0);
 
+    //for each number's effect see on readme
     if (debugView == 1){
         fragColor = vec4(center.rgb, 1.0);
         return;
@@ -63,8 +64,6 @@ void main(){
     float depthEdge = 0.0;
     float normalEdge = 0.0;
 
-    // Match Method A's distance and lighting response. In Method B the
-    // radius of neighboring-pixel comparisons controls the visible width.
     float widthScale = 1.0;
     if (freehandEdges && centerMask > 0.5)
     {
@@ -91,16 +90,14 @@ void main(){
             float neighborDepth = neighbor.a;
             float neighborMask = step(0.0001, neighborDepth);
 
-            // 1. Detect silhouette edges
             maskEdge = max(
                 maskEdge,
                 abs(centerMask - neighborMask) * radiusWeight
             );
 
-            // Only compare depth and normals within the object
+            // compare depth and normals within the object
             if (centerMask > 0.5 && neighborMask > 0.5)
             {
-                // 2. Detect depth discontinuities
                 float depthDifference =
                     abs(centerDepth - neighborDepth) /
                     max(min(centerDepth, neighborDepth), 0.001);
@@ -114,7 +111,6 @@ void main(){
                     )
                 );
 
-                // 3. Detect normal discontinuities
                 vec3 neighborNormal =
                     normalize(neighbor.rgb * 2.0 - 1.0);
 
@@ -166,9 +162,6 @@ void main(){
 
     if (freehandEdges)
     {
-        // Draw from the object side of the silhouette so local gaps are not
-        // filled by neighboring background pixels. The model-space phase
-        // keeps the stroke pattern stable while the view moves.
         vec3 modelPosition = texture(toneNoiseTexture, screenUV).gba;
         float phase = dot(modelPosition, vec3(6.0, 3.2, 5.0))
                     + 1.1 * sin(dot(modelPosition, vec3(1.4, -1.8, 1.2)));

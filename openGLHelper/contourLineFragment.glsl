@@ -14,7 +14,7 @@ void main()
     float signedWidth = halfWidth;
     if (freehand)
     {
-        // Li and Li Eq. (3), with a smoothly varying model-space phase.
+        // Li and Li Eq. (3)
         const float alpha = 0.58;
         const float beta = 0.95;
         float phase = dot(modelPosition, vec3(6.0, 3.2, 5.0)) + 1.1 * sin(dot(modelPosition, vec3(1.4, -1.8, 1.2)));
