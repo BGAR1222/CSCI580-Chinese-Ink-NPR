@@ -13,6 +13,8 @@ Inspired by the visual style of TENSEI [2, 3], our project uses OpenGL and GLSL 
 - **Method B** detects edges from the screen-space object mask, depth, and normals. It combines these edges with ink tones and uses multiple passes to simulate ink spreading before compositing the result over textured paper.
 
 Users can manipulate the model, adjust rendering parameters in real time, switch between the two methods to compare intermediate rendering results.
+
+
 <img width="1241" height="692" alt="image" src="https://github.com/user-attachments/assets/bf0de37d-6a03-471d-8788-eaed9180a701" />
 
 
@@ -96,7 +98,7 @@ cd Terrain
 make
 ```
 
-To preview a local OBJ instead of procedural terrain, pass its path at launch.
+To preview the render results with a local OBJ, pass its path at launch.
 
 ```sh
 ./hw1 --obj "/path/to/model.obj"
@@ -115,7 +117,7 @@ ink shader for shading and accepts OBJ geometry, normals, and UVs. Provide a loc
 OBJ file when running this command.
 
 ## Submission Media
-`FinalPresentation.mp4`: An OBS-recorded video showing the completed NPR effects from different camera views.
+An OBS-recorded video showing the completed NPR effects from different camera views.
 
 - Online Demo Preview：https://drive.google.com/file/d/1z5bEVnZEdi-tOhbQgKfNxHliSvH8rnT_/view?usp=sharing
 - BGM: 花轻舞 - Soulloom苏洛牧
