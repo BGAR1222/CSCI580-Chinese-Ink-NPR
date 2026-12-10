@@ -65,6 +65,7 @@ void main(){
     float normalEdge = 0.0;
 
     float widthScale = 1.0;
+    //AI assisted on adaptive edge detection
     if (freehandEdges && centerMask > 0.5)
     {
         float depthScale = clamp(pow(8.0 / max(centerDepth, 0.1), 1.6), 0.55, 1.6);
