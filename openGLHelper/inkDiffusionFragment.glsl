@@ -48,6 +48,7 @@ void main()
     float grain = texture(paperTexture, screenUV).r;
     float absorbency = smoothstep(0.44, 0.56, grain);
 
+    // The screen-space neighbor-based ink diffusion in Method B  was implemented with the assistance of ChatGPT with reference base on the paper from Yan et al.
     if (stage == MAIN_SPREAD)
     {
         // Yan et al. Eq. (6), expressed in ink density.

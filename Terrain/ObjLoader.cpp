@@ -73,7 +73,7 @@ double turn(const glm::dvec2& a, const glm::dvec2& b, const glm::dvec2& c)
 {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
-
+//AI Generated
 void triangulate(Face& face, const std::vector<glm::vec3>& positions)
 {
     if (face.corners.size() < 3)
@@ -96,7 +96,6 @@ void triangulate(Face& face, const std::vector<glm::vec3>& positions)
         return;
     }
 
-    // Project onto the face's dominant plane and clip ears in input winding.
     const glm::dvec3 magnitude = glm::abs(face.areaNormal);
     int axis = magnitude.x > magnitude.y ? 0 : 1;
     if (magnitude.z > magnitude[axis])
