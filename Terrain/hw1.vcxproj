@@ -37,8 +37,6 @@
     <ClInclude Include="ContourLine.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\openGLHelper\fragmentShader.glsl" />
-    <None Include="..\openGLHelper\vertexShader.glsl" />
     <None Include="..\openGLHelper\inkModelVertex.glsl" />
     <None Include="..\openGLHelper\gbufferFragment.glsl" />
     <None Include="..\openGLHelper\fullScreenVertex.glsl" />

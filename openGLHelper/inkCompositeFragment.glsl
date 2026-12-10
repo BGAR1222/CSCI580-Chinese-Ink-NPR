@@ -15,7 +15,7 @@ uniform float brushStrength;
 uniform float diffusionStrength;
 uniform float noiseScale;
 
-uniform bool useMeshContour;
+//uniform bool useMeshContour;
 uniform bool usePaperGrayMapping;
 
 uniform int changeView; // 0 = final, 1 = interior ink, 2 = contour, 3 = combined
@@ -64,18 +64,6 @@ vec3 compositePaperInk(float inputDensity, vec2 paperUV, vec2 pixelPosition)
 
     return mix(paper, vec3(0.04, 0.045, 0.04), clamp(density, 0.0, 1.0));
 }
-
-
-
-// for freehand contour
-const float depthScale = 0.05;
-const float contourMin = 0.02;
-const float contourMax = 0.10;
-const float contourNoiseScale = 1.0;
-const float frequency = 45.0;
-const float phase = 0.0;
-const float omissionThreshold = 0.5;
-uniform float lineWidth;
 
 // Li and Li Eq. (6) outputs grayscale (1 is white).
 float diffuseGray(float dif)
@@ -128,49 +116,10 @@ float texturedGray(float diffuse)
     return 1.0 - 0.3 * lowRamp - 0.4 * midRamp - 0.2 * highRamp;
 }
 
-// Line thickness
-
-float calculateThickness(float depth, float diffuse){
-    float depthFactor = clamp(1.0 / (1.0 + depth * depthScale), 0.0, 1.0);
-
-    float brightnessFactor = 1.0 - diffuse;
-
-    float thickness = lineWidth * mix(0.5,1.5,depthFactor) * mix(0.6,1.4,brightnessFactor);
-
-    return thickness;
-}
-
-float calculateSilhouette(vec3 N, vec3 V, float thickness){
-    float facing = abs(dot(normalize(N), normalize(V)));
-
-    float baseWidth = contourMax - contourMin;
-
-    float adjustMax = clamp(contourMin + baseWidth * thickness, contourMin + 0.00001, 1.0);
-    return 1.0 - smoothstep(contourMin, adjustMax, facing);
-}
-
-float calculateOmission(vec2 uv){
-    float paperNoise = texture(paperTexture, uv * contourNoiseScale).r;
-    float periodic = sin(uv.x * frequency + phase) * 0.2;
-    float pattern = paperNoise + periodic;
-    return step(omissionThreshold, pattern);
-}
-
-float freehandContour(vec3 normal, vec3 viewDir, float diffuse)
-{
-    float depth = length(viewPosition);
-    float thickness = calculateThickness(depth, diffuse);
-    float silhouette = calculateSilhouette(normal, viewDir, thickness);
-    float omission = calculateOmission(terrainUV);
-    float contour = clamp(silhouette * omission, 0.0, 1.0);
-
-  return contour;
-}
 
 void main()
 {
   vec3 normal = normalize(surfaceNormal);
-  vec3 viewDir = normalize(-viewPosition);
   vec3 lightDir = normalize(vec3(-0.5, 1.0, 0.4));
 
   // Interior grayscale
@@ -181,13 +130,7 @@ void main()
 
   // Freehand contour, from 0 (no line) to 1 (solid ink)
 
-  float contourMask;
-
-  if (useMeshContour){
-    contourMask = 0.0;
-  }else{
-      contourMask = freehandContour(normal, viewDir, diffuse);
-  }
+  float contourMask = 0.0;
 
   // Combine interior and contour ink before paper compositing.
   float contourLight = 1.0 - contourMask;

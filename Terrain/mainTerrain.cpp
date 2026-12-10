@@ -1,15 +1,11 @@
 ﻿/*
-
+  Using start code from Terrain homework to initate the scence, but we delete terrain related functions.
+  Credits:
   CSCI 580 Computer Graphics, Computer Science, USC
   Procedural Generation Assignment Starter Code
   Carter Slocum, PhD. + origional pipeline code by Jernej Barbic, PhD.
-  Student username: jiaruipe
 
-  Read the comments!
-  The primary functions that you need to work in are:
-  - generateGradientGrid(): called to initialize the random 2d unit vectors.
-  - perlinNoise(): called to interpolate a single noise value for a given x,y coordinate.
-  - createPerlinTexture(): calls perlinNoise() repeatedly to fill a 2D array of floats with noise values.
+  Used works:
   - initScene(): called once at the beginning of the program, to initialize the scene
 	you need to implement the procedural terrain mesh generation and call the noise texture generation in this function.
   - displayFunc(): called every time the scene needs to be rendered.
@@ -119,7 +115,6 @@ std::unique_ptr<VBO> contourStyleVbo;
 ContourLineMesh contourMesh;
 
 // paper Texture
-Texture * noiseTexture = nullptr;
 std::unique_ptr<Texture> paperTexture;
 std::unique_ptr<Texture> inkWashTexture;
 std::unique_ptr<RenderTarget> gBufferTarget;
@@ -168,162 +163,7 @@ int methodBEdgeThickness = 1;
 
 bool showParameterHUD = true;
 
-//feel free to mess with the gradient grid size
-const int gradientGridSize = 50;
-//this is a 2D array of unit vectors that will be used to generate the noise texture.
-glm::vec2 gradientGrid[gradientGridSize][gradientGridSize];
 
-void generateGradientGrid()
-{
-    for(int y = 0; y < gradientGridSize; ++y)
-    {
-      for(int x = 0; x < gradientGridSize; ++x)
-      {
-        // Map a random value to an angle covering a full circle.
-        // Cosine and sine produce a unit vector pointing in that direction.
-        const float random01 = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
-
-        const float angle = random01 * 6.2831853f;
-
-        gradientGrid[y][x] = glm::vec2(
-          std::cos(angle),
-          std::sin(angle)
-        );
-      }
-    }
-    
-}
-
-
-//Function should return a value between -1 and 1,
-//Assumes that the gradient grid has been generated and is available as a global variable.
-float perlinNoise(float x, float y)
-{
-
-  //const float gridX = x * (gradientGridSize -1);
-  //const float gridY = y * (gradientGridSize - 1);
-
-  const float gridX = x ;
-  const float gridY = y ;
-
-  const int x0 = static_cast<int>(std::floor(gridX));
-  const int y0 = static_cast<int>(std::floor(gridY));
-
-  const int x1 = x0 + 1;
-  const int y1 = y0 + 1;
-
-  // Fractional position of the sample within its current gradient cell.
-  const float localX = gridX - static_cast<float>(x0);
-  const float localY = gridY - static_cast<float>(y0);
-
-  // Displacements from each cell corner to the sample point.
-  const glm::vec2 d00(localX, localY);
-  const glm::vec2 d10(localX - 1.0f, localY);
-  const glm::vec2 d01(localX, localY - 1.0f);
-  const glm::vec2 d11(localX - 1.0f, localY - 1.0f);
-
-  // Dot products measure how each corner gradient aligns with its displacement.
-  const float dot00 = glm::dot(gradientGrid[y0][x0], d00);
-  const float dot10 = glm::dot(gradientGrid[y0][x1], d10);
-  const float dot01 = glm::dot(gradientGrid[y1][x0], d01);
-  const float dot11 = glm::dot(gradientGrid[y1][x1], d11);
-
-  //smooth the interpolation weights to avoid visible cell boundaries
-  const float smoothX = localX * localX * (3.0f - 2.0f * localX);
-  const float smoothY = localY * localY * (3.0f - 2.0f * localY);
-
-  //blend the four corner contributions using the smoothed cell position
-  const float bottom = dot00 * (1.0f - smoothX) + dot10 * smoothX;
-  const float top = dot01 * (1.0f - smoothX) + dot11 * smoothX;
-  const float noiseValue = bottom * (1.0f - smoothY) + top * smoothY;
-
-  return noiseValue;
-}
-
-// This function allocates and fills a 2D array of floats.
-// as is, this is enough to get started,
-// but you will want to add fractal lookups to this function to get a more interesting texture.
-
-float ** createPerlinTexture(int size)
-{
-  float ** pixels = static_cast<float **>(malloc(size * sizeof(float *)));
-  if (pixels == nullptr)
-    return nullptr;
-
-  for (int y = 0; y < size; ++y)
-  {
-    pixels[y] = static_cast<float *>(malloc(size * sizeof(float)));
-    if (pixels[y] == nullptr)
-    {
-      for (int allocatedRow = 0; allocatedRow < y; ++allocatedRow)
-        free(pixels[allocatedRow]);
-      free(pixels);
-      return nullptr;
-    }
-  }
-
-
-  float minTextureValue  = 1.0f;
-  float maxTextureValue = -1.0f; 
-
-  // Span several gradient cells so the base noise has broad, visible features.
-  // Later, fractal noise will sample additional octaves at higher frequencies.
-  const float baseFrequency = 4.0f;
-  const int octaveCount = 4;
-  const float lacunarity = 2.0f;
-  const float persistence = 0.5f;
-
-  // Combine four octaves: higher frequencies add smaller details,
-  // while persistence reduces their influence.
-  for (int y = 0; y < size; ++y)
-  {
-    for (int x = 0; x < size; ++x)
-	{
-		const float sampleX = static_cast<float>(x) / size;
-		const float sampleY = static_cast<float>(y) / size;
-
-    float noiseSum = 0.0f;
-    float weightSum = 0.0f;
-
-    float frequency = baseFrequency;
-    float octaveWeight = 1.0f;
-
-    for(int octave = 0; octave < octaveCount; ++octave)
-    {
-      const float octaveNoise = perlinNoise(
-        sampleX * frequency,
-        sampleY * frequency
-      );
-
-      noiseSum += octaveNoise * octaveWeight;
-      weightSum += octaveWeight;
-
-      frequency *= lacunarity;
-      octaveWeight *=persistence;
-    }
-
-    const float rawNoise = noiseSum / weightSum;
-		
-    // Remap raw Perlin noise from [-1, 1] to [0, 1] for texture storage
-    pixels[y][x] = (rawNoise + 1.0f) / 2.0f ;
-    
-    if(pixels[y][x] < minTextureValue)
-    {
-      minTextureValue = pixels[y][x];
-    }
-
-    if(pixels[y][x] > maxTextureValue)
-    {
-      maxTextureValue =  pixels[y][x];
-    }
-    }
-  }
-
-  cout << "Perlin noise range: "
-     << minTextureValue << " to " << maxTextureValue << endl;
-
-  return pixels;
-}
 /* The Following are funcitons for GLUT to handle events like window resizing and mouse input 
   You can leave these as they are*/
 
@@ -773,7 +613,7 @@ void keyboardFunc(unsigned char key, int x, int y)
       cout << "Parameters reset." << endl;
       break;
 
-    case '[':
+    case ',':
       if (activeRenderMethod == 0)
       {
           methodALineWidth = std::max(
@@ -790,7 +630,7 @@ void keyboardFunc(unsigned char key, int x, int y)
       }
       break;
 
-    case ']':
+    case '.':
       if (activeRenderMethod == 0)
       {
           methodALineWidth = std::min(
@@ -845,12 +685,6 @@ void renderGBufferPass(
       projectionMatrix
   );
 
-  // Terrain mode needs the height/noise texture.
-  // OBJ mode leaves noiseTexture as nullptr.
-  if (noiseTexture)
-  {
-      noiseTexture->Bind(GL_TEXTURE0);
-  }
   inkWashTexture->Bind(GL_TEXTURE3);
 
   gBufferVao->Bind();
@@ -1055,7 +889,7 @@ void drawHUDText(float x, float y, const std::string& text)
     for (char c : text)
     {
         glutBitmapCharacter(
-            GLUT_BITMAP_8_BY_13,
+            GLUT_BITMAP_HELVETICA_18,
             static_cast<int>(static_cast<unsigned char>(c))
         );
     }
@@ -1129,7 +963,7 @@ void renderParameterHUD()
 
       drawHUDText(
           20, 155,
-          "Line Width: " + lineText.str() + " [[/]]"
+          "Line Width: " + lineText.str() + " [,/.]"
       );
 
       drawHUDText(20, 135, paperEffects ?
@@ -1369,11 +1203,6 @@ void displayFunc()
     pipelineProgram->Bind();
 
     // use new method A while doing Obj
-    pipelineProgram
-        ->SetUniformVariablei(
-          "useMeshContour",
-          viewingObj ? 1 : 0
-        );
 
     pipelineProgram
         ->SetUniformVariableMatrix4fv(
@@ -1389,11 +1218,6 @@ void displayFunc()
             projectionMatrix
         );
 
-    pipelineProgram->SetUniformVariablef(
-      "lineWidth",
-      methodALineWidth
-    );
-
     glUniform2f(pipelineProgram->GetUniformVariableHandle("viewportSize"),
                 static_cast<float>(windowWidth), static_cast<float>(windowHeight));
     pipelineProgram->SetUniformVariablei("changeView", methodAChangeView);
@@ -1407,13 +1231,6 @@ void displayFunc()
 
     paperTexture->Bind(GL_TEXTURE1);
     inkWashTexture->Bind(GL_TEXTURE3);
-
-    if (noiseTexture)
-    {
-        noiseTexture->Bind(
-            GL_TEXTURE0
-        );
-    }
     
     vao->Bind();
 
@@ -1441,17 +1258,6 @@ void displayFunc()
     renderParameterHUD();
 
     glutSwapBuffers();
-
-
-    // vao->Bind();
-
-    // glDrawArrays(
-    //     GL_TRIANGLES,
-    //     0,
-    //     numVertices
-    // );
-
-    // glutSwapBuffers();
 }
 
 
@@ -1545,7 +1351,7 @@ void initScene(const ObjMesh* model)
   // A pipeline program contains our shaders. Different pipeline programs may contain different shaders.
   pipelineProgram = new PipelineProgram(); // Load and set up the pipeline program, including its shaders.
   // Load and set up the pipeline program, including its shaders.
-  const char* vertexShader = model ? "inkModelVertex.glsl" : "inkCommonVertex.glsl";
+  const char* vertexShader = "inkModelVertex.glsl";
   if (pipelineProgram->BuildShadersFromFiles(shaderBasePath, vertexShader, "inkCompositeFragment.glsl") != 0)
   {
     throw std::runtime_error("Failed to build the ink shaders.");
@@ -1649,209 +1455,40 @@ screenEdgeProgram->SetUniformVariablef(
 // Restore Method A as the currently active program.
 pipelineProgram->Bind();
 
-  gBufferTarget.reset(
-    new RenderTarget(
-        windowWidth,
-        windowHeight
-    )
-  );
+  gBufferTarget.reset(new RenderTarget(windowWidth,windowHeight));
   for (auto& target : methodBInkTargets)
   {
-    target.reset(new RenderTarget(
-        windowWidth, windowHeight, RenderTarget::Kind::InkDensity));
+    target.reset(new RenderTarget(windowWidth, windowHeight, RenderTarget::Kind::InkDensity));
   }
 
-  cout << "G-buffer framebuffer created: "
-       << windowWidth << " x " << windowHeight << endl;
+  cout << "G-buffer framebuffer created: "<< windowWidth << " x " << windowHeight << endl;
 
-  if (model)
-  {
-    initObjGeometry(*model);
-    cout << "GL error status is: " << glGetError() << endl;
-    return;
-  }
-
-  const int noiseTextureSize = 256;
-  generateGradientGrid();
-  float ** noiseValues = createPerlinTexture(noiseTextureSize);
-  noiseTexture = new Texture(noiseTextureSize, noiseTextureSize, noiseValues);
-  noiseTexture->Bind();
-  for (int y = 0; y < noiseTextureSize; ++y)
-    free(noiseValues[y]);
-  free(noiseValues);
-  pipelineProgram->Bind();
-
-  pipelineProgram->SetUniformVariablei(
-      "noiseTexture",
-      0
-  );
-
-  pipelineProgram->SetUniformVariablef(
-      "amplitude",
-      10.0f
-  );
-
-  gBufferProgram->Bind();
-
-  gBufferProgram->SetUniformVariablei(
-      "noiseTexture",
-      0
-  );
-
-  gBufferProgram->SetUniformVariablef(
-      "amplitude",
-      10.0f
-  );
-
-  // Restore the normal ink program.
-  pipelineProgram->Bind();
-
-  const int gridRows = 50;
-  const int gridColumns = 50;
-
-  // A grid with N points has N - 1 cell intervals in that dimension.
-  const int gridCellCount = (gridRows - 1) * (gridColumns - 1);
-  // Each cell contains two triangles
-  const int gridTriangleCount = gridCellCount * 2;
-  // three VBO vertices per triangle
-  const int gridVertexCount = gridTriangleCount * 3;
-
-  cout << "Grid cell count: " << gridCellCount << endl;
-  cout << "Grid triangle count: " << gridTriangleCount << endl;
-  cout << "Grid vertex count: " << gridVertexCount << endl;
-
-  //Here is an example of how to create a simple Quad with 2 triangles.
-  //you will need much more for your terrain mesh.
-  numVertices = gridVertexCount;
-  const float desiredSize = 20.0f; // total width and length of the grid
-  const float halfSize = desiredSize * 0.5f;
-
-  pipelineProgram->SetUniformVariablef(
-    "terrainSize",
-    desiredSize
-  );
-
-  gBufferProgram->Bind();
-
-  gBufferProgram->SetUniformVariablef(
-    "terrainSize",
-    desiredSize
-  );
-
-  pipelineProgram->Bind();
-
-  const float columnSpacing = desiredSize / (gridColumns - 1);
-  const float rowSpacing = desiredSize / (gridRows - 1);
-
-  float * gridPositions = new float[gridVertexCount * 3];
-  int positionIndex = 0;
-
-  int visitedCellCount = 0;
-
-  for(int row = 0; row < gridRows - 1; ++row)
-  {
-    for(int column = 0; column < gridColumns - 1; ++column)
-    {
-      ++visitedCellCount;
-      // Each cell spans the current and next row and column.
-      const float x0 = -halfSize + column * columnSpacing;
-      const float x1 = -halfSize + (column + 1) * columnSpacing;
-
-      const float z0 = -halfSize + row * rowSpacing;
-      const float z1 = -halfSize + (row + 1) * rowSpacing;
-
-      // Triangle 1: p00, p10, p11
-      gridPositions[positionIndex++] = x0;
-      gridPositions[positionIndex++] = 0.0f;
-      gridPositions[positionIndex++] = z0;
-
-      gridPositions[positionIndex++] = x0;
-      gridPositions[positionIndex++] = 0.0f;
-      gridPositions[positionIndex++] = z1;
-
-      gridPositions[positionIndex++] = x1;
-      gridPositions[positionIndex++] = 0.0f;
-      gridPositions[positionIndex++] = z1;
-
-      // Triangle 2: p00, p11, p01
-      gridPositions[positionIndex++] = x0;
-      gridPositions[positionIndex++] = 0.0f;
-      gridPositions[positionIndex++] = z0;
-
-      gridPositions[positionIndex++] = x1;
-      gridPositions[positionIndex++] = 0.0f;
-      gridPositions[positionIndex++] = z1;
-
-      gridPositions[positionIndex++] = x1;
-      gridPositions[positionIndex++] = 0.0f;
-      gridPositions[positionIndex++] = z0;
-
-
-      const bool isFirstCell = row ==0 && column == 0;
-      const bool isLastCell = row == gridRows - 2 && column == gridColumns - 2;
-      
-      if (isFirstCell || isLastCell)
-      {
-        cout << "Cell (" << row << ", " << column << "): "
-             << "x0=" << x0 << ", x1=" << x1
-             << ", z0=" << z0 << ", z1=" << z1 << endl;
-      }
-
-    }
-  }
-
-  cout << "Floats written for complete grid: "
-     << positionIndex << endl;
-
-
-  
-
-  // Create the VBOs. We make a separate VBO for vertices and colors.
-  //GL_STATIC_DRAW means that the data in the VBO will not change, we are setting this once and then rendering it many times. If you were to change the data in the VBO, you would use GL_DYNAMIC_DRAW instead.
-  vboVertices = new VBO(numVertices, 3, gridPositions, GL_STATIC_DRAW);// 3 values per position
-
-  delete [] gridPositions;  
-  gridPositions = nullptr;
-  // Set up the relationship between the "position" shader variable and the VAO.
-  // Important: any typo in the shader variable name will lead to malfunction.
-  vao->ConnectPipelineProgramAndVBOAndShaderVariable(pipelineProgram, vboVertices, "position");
-  gBufferVao->ConnectPipelineProgramAndVBOAndShaderVariable(gBufferProgram, vboVertices, "position");
-
-  // Set up the relationship between the "color" shader variable and the VAO.
-  // Important: any typo in the shader variable name will lead to malfunction.
-  // Check for any OpenGL errors.
-  std::cout << "GL error status is: " << glGetError() << std::endl;
+  initObjGeometry(*model);
+  cout << "GL error status is: " << glGetError() << endl;
 }
 
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]){
+
   ObjMesh model;
-  if (argc > 1 && std::strcmp(argv[1], "--obj") == 0)
-  {
-    if (argc != 3 || argv[2][0] == '\0')
-    {
-      cerr << "Usage: " << argv[0] << " [--obj <path-to-model.obj>]" << endl;
-      return EXIT_FAILURE;
-    }
-    try
-    {
-      model = loadObj(argv[2], true);
-      cout << "Loaded OBJ: " << argv[2] << " (" << model.vertices.size() / 3
-           << " triangles)" << endl;
-    }
-    catch (const std::exception& error)
-    {
-      cerr << error.what() << endl;
-      return EXIT_FAILURE;
-    }
-    viewingObj = true;
-    // Keep application arguments out of GLUT's option parser.
-    argc = 1;
-    argv[1] = nullptr;
+  // ask for obj model (necessary)
+  if (argc != 3 || argv[2][0] == '\0' || std::strcmp(argv[1], "--obj") != 0){
+    cerr << "Need obj path: " << argv[0] << " [--obj <path-to-model.obj>]" << endl;
+    return EXIT_FAILURE;
   }
 
-  srand(static_cast<unsigned int>(time(nullptr)));
+  try{
+    model = loadObj(argv[2], true);
+    cout << "Loaded OBJ: " << argv[2] << " (" << model.vertices.size() / 3 << " triangles)" << endl;
+  }
+  catch (const std::exception& error){
+    cerr << error.what() << endl;
+    return EXIT_FAILURE;
+  }
+  viewingObj = true;
+  // Keep application arguments out of GLUT's option parser.
+  argc = 1;
+  argv[1] = nullptr;
 
   cout << "Initializing GLUT..." << endl;
   glutInit(&argc,argv);
@@ -1907,7 +1544,7 @@ int main(int argc, char *argv[])
 
   try
   {
-    initScene(viewingObj ? &model : nullptr);
+    initScene(&model);
     model = ObjMesh{};
   }
   catch (const std::exception& error)
