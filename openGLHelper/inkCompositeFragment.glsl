@@ -20,6 +20,11 @@ uniform bool usePaperGrayMapping;
 
 uniform int changeView; // 0 = final, 1 = interior ink, 2 = contour, 3 = combined
 
+// AI assistance (ChatGPT): Helped review the piecewise ink-tone mapping
+// and provided GLSL examples for blending ink with textured paper.
+// The base tone mapping follows Li and Li, Eq. (6).
+
+
 float hashNoise(vec2 p)
 {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);

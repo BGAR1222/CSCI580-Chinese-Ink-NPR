@@ -7,6 +7,11 @@
 #include <utility>
 #include <tuple>
 
+// AI assistance (ChatGPT): Provided implementation examples for
+// building shared-edge adjacency from OBJ vertex indices and identifying
+// edges between front- and back-facing triangles.
+// The contour test follows Li and Li, Eq. (2).
+
 ContourLineMesh buildContourLineMesh(const std::vector<float>& positions, 
     const std::vector<std::size_t>& positionIndices){
     //verify valibility
